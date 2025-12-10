@@ -23,18 +23,13 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
         Route::get('/dashboard', 'AdminDashboard')->name('admin.dashboard');
         // Admin User All Route
         Route::get('/all/admin', 'AllAdmin')->name('all.admin');
-        Route::get('/user/ajax_load', 'Ajax_Load')->name('users.ajax_load');
-        Route::get('/all/users', 'AllUsers')->name('all.users');
-        Route::get('/add/admin', 'AddAdmin')->name('add.admin');
+        Route::get('/add/admin', 'AddAdmin')->name('admin.create');
         Route::post('/store/admin', 'StoreAdmin')->name('store.admin');
         Route::get('/edit/admin/{id}', 'EditAdmin')->name('edit.admin');
         Route::put('/update/admin/{id}', 'UpdateAdmin')->name('update.admin');
-        Route::post('/delete/admin', 'DeleteAdmin')->name('delete.admin');
+        Route::post('/delete/admin', 'DeleteAdmin')->name('admin.delete');
+        Route::post('/admin/status', 'StatusAdmin')->name('admin.status');
     });
-        // Colony All Routes
-    Route::resource('colony', ColonyController::class)->middleware('can:colony.index, colony.create, colony.update');
-    Route::post('/colony/status', [ColonyController::class, 'StatusUpdate'])->middleware('can:colony.status')->name('colony.status');
-    Route::post('/colony/delete', [ColonyController::class, 'Delete'])->middleware('can:colony.delete')->name('colony.delete');
 
     // Image Preset All Routes
     Route::resource('image_preset', ImagePresetsController::class)->middleware('can:image_preset.index, image_preset.create, image_preset.update');

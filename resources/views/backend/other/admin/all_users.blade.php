@@ -32,7 +32,7 @@
                                         <th class="text-center">Action </th>
                                     </tr>
                                 </thead>
-                                
+
                             </table>
                         </div>
                     </div>
@@ -42,8 +42,8 @@
 
     </div>
      @if ($users->count() != 0)
-       
-           
+
+
   <script type="text/javascript">
             $(document).ready(function() {
                 $('#user_ajax').DataTable({
@@ -112,7 +112,7 @@
                     ],
                     "drawCallback": function( settings ) {
         feather.replace();
-        
+
     },
                     "lengthMenu": [
                         [10, 25, 50, 100, 1000, 2000, 3000, 10000, -1],

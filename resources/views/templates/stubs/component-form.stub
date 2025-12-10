@@ -1,0 +1,13 @@
+<x-form.form
+    :route="$isEdit ? route('{{ModelLower}}.update', ${{ModelLower}}->id) : route('{{ModelLower}}.store')"
+    :isEdit="$isEdit"
+>
+
+    {{-- Auto-generated form fields --}}
+    {!! $generatedFields !!}
+
+    <x-form.button type="submit">
+        {{ $isEdit ? 'Update {{ModelStudly}}' : 'Create {{ModelStudly}}' }}
+    </x-form.button>
+
+</x-form.form>

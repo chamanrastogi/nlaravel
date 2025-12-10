@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\DataTables\UsersDataTable;
 use App\Models\ImagePresets;
 use App\Models\SiteSetting;
 use App\Models\User;
 use App\Traits\ImageGenTrait;
-use DataTables;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -31,9 +31,7 @@ class AdminController extends Controller
 
     public function AdminDashboard()
     {
-
         $template = SiteSetting::find(1);
-
         return view('admin.index', compact('template'));
     }
 
@@ -58,20 +56,10 @@ class AdminController extends Controller
         return redirect('/admin/login')->with($notification);
     }
 
-    public function AllAdmin()
+     public function AllAdmin(UsersDataTable $dataTable)
     {
-        $alladmin = User::where('role', 'admin')->get();
+        return $dataTable->render('backend.other.admin.all_admin');    }
 
-        return view('backend.other.admin.all_admin', compact('alladmin'));
-    }
-
-    // End Method
-    public function AllUsers()
-    {
-        $users = User::where('role', 'user')->get();
-
-        return view('backend.other.admin.all_users', compact('users'));
-    }
 
     // End Method
     public function AddAdmin()
@@ -206,58 +194,6 @@ class AdminController extends Controller
         return redirect()->back()->with($notification);
     }
 
-    // End Method
-    public function Ajax_Load(Request $request, User $user)
-    {
-        $query = User::select('id', 'photo', 'name', 'email', 'phone', 'top', 'role')->where('role', 'user')->get();
 
-        return DataTables::of($query)
-            ->setRowClass(function (User $user) {
-                return 'admin-'.$user->id;
-            })
-            ->addColumn('image', function (User $user) {
-                $img = ! empty($user->photo) || file_exists(asset($user->photo)) ? asset($user->photo) : url('upload/no_image.jpg');
 
-                return '<img class="wd-100 rounded-circle"
-                                                    src="'.$img.'"
-                                                    alt="profile">';
-            })
-            ->addColumn('top', function (User $user) {
-                return '<span class="shadow-none badge badge-'.(($user->top == 0) ? 'danger' : 'success').'">'.(($user->top == 0) ? 'No' : 'Yes').'</span>';
-            })
-            ->addColumn('name', function (User $user) {
-                return $user->name;
-            })
-            ->addColumn('email', function (User $user) {
-                return $user->email;
-            })
-
-            ->addColumn('phone', function (User $user) {
-                return $user->phone;
-            })
-            ->addColumn('role', function (User $user) {
-                return '<span class="badge badge-pill '.rolecheck(3).'">'.ucfirst($user->role).'</span>';
-            })
-            ->addColumn('action', function (User $user) {
-
-                $show = route('coaches.show', $user->id);
-                $x = '<a href="'.route('edit.admin', $user->id).'"
-    class="action-btn btn-edit bs-tooltip me-2" data-toggle="tooltip"
-    data-placement="top" title="Edit" data-bs-original-title="Edit">
-    <i data-feather="edit"></i>
-</a>';
-
-                $x .= '<a href="javascript:void(0)" onClick="deleteFunction('.$user->id.')"
-    class="action-btn btn-edit bs-tooltip me-2 delete'.$user->id.'"
-    data-toggle="tooltip" data-placement="top" title="Delete"
-    data-bs-original-title="Delete">
-    <i data-feather="trash-2"></i>
-</a>';
-
-                return $x;
-            })
-
-            ->rawColumns(['image', 'top', 'name', 'email', 'phone', 'role', 'action'])
-            ->make(true);
-    }
 }

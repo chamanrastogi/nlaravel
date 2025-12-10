@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Backend;
 
+use App\DataTables\ImagePresetsDataTable;
 use App\Http\Controllers\Controller;
 use App\Models\ImagePresets;
 use App\Traits\CommonTrait;
@@ -14,11 +15,9 @@ class ImagePresetsController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(ImagePresetsDataTable $dataTable)
     {
-        $image_preset = ImagePresets::all(['id', 'name', 'width', 'height', 'status']);
-
-        return view('backend.image_preset.all_image_pre', compact('image_preset'));
+    return $dataTable->render('backend.image_preset.all_image_pre');
     }
 
     /**

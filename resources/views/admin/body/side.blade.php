@@ -4,7 +4,7 @@
 
          <div class="navbar-nav theme-brand flex-row  text-center">
              <div class="nav-logo">
-                 
+
                  <div class="nav-item theme-text">
                      <a href="{{ route('admin.dashboard') }}" class="nav-link"> Admin Panel</a>
                  </div>
@@ -44,15 +44,6 @@
                      <span>APPLICATIONS</span>
                  </div>
              </li>
-
-             
-             <x-backend.backend_component.side-menu-item permission="colony.menu" routeId="colony" icon="menu"
-                 label="Colony" :submenu="[
-                     ['route' => 'colony.create', 'label' => 'Add Colony', 'permission' => 'colony.create'],
-                     ['route' => 'colony.index', 'label' => 'Show Colony', 'permission' => 'colony.index'],
-                 ]" :activeRoutes="['admin/colony']" />
-
-
              <x-backend.backend_component.side-menu-item permission="image_preset.menu" routeId="image" icon="menu"
                  label="Image Preset" :submenu="[
                      [
@@ -67,7 +58,7 @@
                      ],
                  ]" :activeRoutes="['admin/image_preset']" />
 
-             
+
              <x-backend.backend_component.side-menu-item permission="role.menu" routeId="roles" icon="menu"
                  label="Role & Permission" :submenu="[
                      ['route' => 'permission.index', 'label' => 'All Permission', 'permission' => 'permission.index'],
@@ -86,10 +77,9 @@
 
              <x-backend.backend_component.side-menu-item permission="admin.menu" routeId="admin" icon="menu"
                  label="Manage Users" :submenu="[
-                     ['route' => 'add.admin', 'label' => 'Add User', 'permission' => 'add.admin'],
-                     ['route' => 'all.admin', 'label' => 'Show Admin Users', 'permission' => 'all.admin'],
-                     //  ['route' => 'all.users', 'label' => 'Show Users', 'permission' => 'all.users'],
-                 ]" :activeRoutes="['admin/add/admin', 'admin/all/admin', 'admin/users']" :expandedRoutes="['admin/add/admin']" />
+                     ['route' => 'admin.create', 'label' => 'Add User', 'permission' => 'admin.create'],
+                      ['route' => 'all.admin', 'label' => 'Show Users', 'permission' => 'all.admin'],
+                 ]" :activeRoutes="['admin/add/admin', 'admin/all/admin']" :expandedRoutes="['admin/add/admin']" />
 
              <x-backend.backend_component.side-menu-item permission="smtp.menu" routeId="smtp.setting" icon="send"
                  label="SMTP Settings" :submenu="[]" :activeRoutes="[]" :expandedRoutes="[]" />

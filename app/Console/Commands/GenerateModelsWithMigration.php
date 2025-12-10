@@ -2,227 +2,288 @@
 
 namespace App\Console\Commands;
 
-use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
-use Spatie\Permission\Models\Permission;
 
 class GenerateModelsWithMigration extends Command
 {
+    protected $signature = 'app:gen {--force}';
+    protected $description = 'Generate models, controllers, migrations, views, datatables, and components.';
+
+    protected string $folderPath = 'backend';
+    protected string $componentFolder = 'backend_component';
+
     /**
-     * The name and signature of the console command.
-     *
-     * @var string
+     * MODEL FIELD CONFIGURATIONS
      */
-    protected $signature = 'app:gen';
-
-    public $folder;
-
-    public $folder_path;
-
-    public $component_folder;
-
-    protected $description = 'Generate multiple models with resource controller methods and migration';
-
-    public function __construct()
+    protected function configuration(): array
     {
-        parent::__construct();
-        $this->folder_path = 'backend';
-        $this->folder = '';
-        $this->component_folder = 'backend_component';
+        return [
+            'proxy_type' => [
+                'id' => ['type' => 'id'],
+                'name' => ['type' => 'string', 'options' => ['maxLength' => 100]],
+                'slug' => ['type' => 'string', 'options' => ['maxLength' => 100, 'unique' => true]],
+                'display_name' => ['type' => 'string', 'options' => ['maxLength' => 255]],
+                'description' => ['type' => 'text', 'options' => ['nullable' => true]],
+                'billing_model' => [
+                    'type' => 'enum',
+                    'options' => [
+                        'values' => ['per_ip', 'per_gb', 'flat'],
+                        'default' => 'per_ip',
+                        'nullable' => false,
+                    ],
+                ],
+                'protocols' => ['type' => 'json', 'options' => ['nullable' => true]],
+                'status' => ['type' => 'boolean', 'options' => ['default' => 0]],
+                'created_at' => ['type' => 'timestamp', 'options' => ['useCurrent' => true]],
+                'updated_at' => ['type' => 'timestamp', 'options' => ['useCurrent' => true]],
+            ]
+        ];
     }
 
-    // protected $hidden = true; //Hide your custom command
+    /**
+     * MAIN HANDLER
+     */
     public function handle()
     {
+        foreach ($this->configuration() as $modelName => $fields) {
+            $meta = [
+                'name' => $modelName,
+                'studly' => Str::studly(Str::singular($modelName)),
+                'lower' => Str::lower($modelName),
+                'plural_snake' => Str::snake(Str::plural($modelName)),
+                'singular_snake' => Str::snake(Str::singular($modelName)),
+            ];
 
-        // Define the models and their fields with types and options
-        $models = [
-            'colony' => [
-                'id' => ['type' => 'id', 'options' => []],
-                'name' => ['type' => 'string', 'options' => ['nullable' => false, 'length' => 100]],
-                'status' => ['type' => 'boolean', 'options' => ['default' => 0]],
-            ],
+            $this->info("\n🛠 Processing: {$meta['studly']}");
 
-        ];
+            $this->call('make:model', ['name' => $meta['studly']]);
 
-        // Loop through the models and create each one with migration and resource methods
-        foreach ($models as $model => $fields) {
-            $form_name = ucfirst($model).'Form';
-            // Create the model with migration and resource options
-            $this->call('make:controller', [
-                'name' => 'Backend/'.Str::ucfirst($model).'Controller',
-                '--resource' => true,
-                '--model' => Str::ucfirst($model),
-            ]);
-            $this->call('make:migration', [
-                'name' => 'create_'.Str::snake(Str::plural($model)).'_table',
-                '--create' => Str::snake(Str::plural($model)),
-            ]);
-            // Create Export Table
-            // $this->call('make:export', [
-            //     'name' => Str::ucfirst($model)."Export",
-            //     '--model' => Str::ucfirst($model)
-            // ]);
+            $this->generateController($meta);
+            $this->generateMigration($meta, $fields);
+            $this->generateDataTable($meta);
+            $this->generateBladeFiles($meta);
+            $this->generateComponent($meta, $fields);
 
-            // Create Import Table
-            // $this->call('make:import', [
-            //     'name' => Str::ucfirst($model)."Import",
-            //     '--model' => Str::ucfirst($model)
-            // ]);
-
-            // Create custom Blade files
-            $this->createBladeFiles(strtolower($model));
-            $this->createPermissions($model);
-            $this->createComponentWithDummyData($form_name, strtolower($model));
-
-            // Update the migration file with the specified fields
-            $this->addFieldsToMigration($model, $fields);
-            $this->info("Model $model , $form_name, Migartion created successfully with migration and resource controller methods.");
+            $this->info("✅ Completed: {$meta['studly']}");
         }
     }
 
-    protected function addFieldsToMigration($model, $fields)
+    /**
+     * CONTROLLER GENERATION
+     */
+    protected function generateController(array $meta): void
     {
-        // Get the last migration file created
-        $migrationFile = $this->getLastMigrationFile();
+        $controllerName = "{$meta['studly']}Controller";
+        $path = app_path("Http/Controllers/Backend/{$controllerName}.php");
+        $stub = base_path('resources/views/templates/stubs/custom-controller.stub');
 
-        // Prepare the fields to be added to the migration
-        $fieldLines = '';
-        foreach ($fields as $field => $properties) {
-            $line = "\$table->{$properties['type']}('{$field}'"; // Start line
-
-            // Add maxLength if it exists
-            if (isset($properties['options']['maxLength'])) {
-                $maxLength = $properties['options']['maxLength'];
-                $line .= ", {$maxLength}"; // Append maxLength
-            }
-            // Add options
-            if (isset($properties['options'])) {
-                foreach ($properties['options'] as $option => $value) {
-                    if ($option === 'default') {
-                        $line .= ")->default({$value}"; // Default value
-                    } elseif ($option === 'nullable' && $value) {
-                        $line .= ')->nullable('; // Nullable
-                    } elseif ($option === 'useCurrent' && $value) {
-                        $line .= ')->useCurrent('; // Use current timestamp
-                    }
-                }
-            }
-
-            $line .= ');'; // Close the line with a semicolon
-            $fieldLines .= "\n".$line; // Append to field lines
+        if (File::exists($path) && !$this->option('force')) {
+            $this->warn("⏭ Controller exists, skipping");
+            return;
         }
 
-        // Read the migration file content
-        $migrationContent = file_get_contents($migrationFile);
-        $model = Str::lower(Str::plural($model));
-        // Prepare the new content with fields, excluding the default id and timestamps
-        $newMigrationContent = preg_replace(
-            '/Schema::create\(\s*\'(.*?)\'\s*,\s*function\s*\(Blueprint\s*\$table\)\s*{[^}]*?}/',
-            "Schema::create('$model', function (Blueprint \$table) {\n$fieldLines\n}",
-            $migrationContent
+        $content = str_replace(
+            ['{{ModelStudly}}', '{{ModelLower}}'],
+            [$meta['studly'], $meta['lower']],
+            File::get($stub)
         );
 
-        // Write the updated content back to the migration file
-        file_put_contents($migrationFile, $newMigrationContent);
+        $this->ensureDirectoryExists(dirname($path));
+        File::put($path, $content);
+
+        $this->info("📦 Controller created: $controllerName");
     }
 
-    protected function getLastMigrationFile()
+    /**
+     * MIGRATION GENERATION
+     */
+    protected function generateMigration(array $meta, array $fields): void
     {
-        $files = glob(database_path('migrations/*.php'));
+        $table = $meta['plural_snake'];
+        $name = "create_{$table}_table";
 
-        return end($files);
+        $this->callSilent('make:migration', [
+            'name' => $name,
+            '--create' => $table,
+        ]);
+
+        $file = $this->getLastMigrationFile();
+        $schema = $this->buildMigrationFields($fields);
+        $content = File::get($file);
+
+        $updated = preg_replace(
+            '/Schema::create\(.*?\{[\s\S]*?\}\);/m',
+            "Schema::create('{$table}', function (Blueprint \$table) {\n{$schema}        });",
+            $content
+        );
+
+        File::put($file, $updated);
+
+        $this->info("📦 Migration updated: $table");
     }
 
-    protected function createPermissions(string $model)
+    /**
+     * DATATABLE GENERATION
+     */
+    protected function generateDataTable(array $meta): void
     {
-        $actions = ['menu', 'create', 'index', 'edit', 'status', 'delete'];
-        $permissions = [];
+        $this->callSilent('datatables:make', [
+            'name' => $meta['studly'],
+        ]);
+        $this->info("📦 DataTable created");
+    }
 
-        foreach ($actions as $action) {
-            $permissionName = strtolower($model).'.'.$action;
+    /**
+     * CRUD BLADE PAGE GENERATION
+     */
+    protected function generateBladeFiles(array $meta): void
+    {
+        $dir = resource_path("views/backend/{$meta['lower']}");
+        $this->ensureDirectoryExists($dir);
 
-            // Create permission if it doesn't exist
-            $permission = Permission::firstOrCreate(['name' => $permissionName, 'group_name' => 'web']);
+        $templateDir = resource_path('views/templates/crud');
+        $templateFiles = File::glob("{$templateDir}/*.blade.php");
 
-            $permissions[] = $permission;
+        foreach ($templateFiles as $file) {
+            $name = Str::before(basename($file), '.blade.php');
+            $dest = "{$dir}/{$name}_{$meta['lower']}.blade.php";
+
+            if (File::exists($dest) && !$this->option('force')) continue;
+
+            $content = str_replace(
+                ['{{ModelStudly}}', '{{ModelLower}}'],
+                [$meta['studly'], $meta['lower']],
+                File::get($file)
+            );
+
+            File::put($dest, $content);
         }
 
-        // Assign permissions to the current user's role
-        $user = User::find(1);
+        $this->info("🧱 CRUD views created");
+    }
 
-        if ($user && $user->roles) {
-            foreach ($user->roles as $role) {
-                $role->givePermissionTo($permissions);
-                $this->info('Permissions assigned to role: '.$role->name);
+    /**
+     * AUTOGENERATED COMPONENT FIELDS
+     */
+    protected function buildFormFields(array $fields, array $meta): string
+    {
+        $stub = File::get(resource_path('stubs/form-input.stub'));
+        $out = '';
+
+        foreach ($fields as $name => $props) {
+            if (in_array($name, ['id', 'created_at', 'updated_at'])) continue;
+
+            $label = Str::title(str_replace('_', ' ', $name));
+            $type = $props['type'] ?? 'string';
+
+            // AUTO FIELD GENERATION
+            if ($type === 'text') {
+                $input = "<x-form.textarea name=\"{$name}\" rows=\"3\">{{ \$isEdit ? \${$meta['lower']}->{$name} : '' }}</x-form.textarea>";
             }
-        } else {
-            $this->warn('No authenticated user or user role found.');
-        }
-
-        $this->info("Permissions created for model: $model");
-    }
-
-    protected function createBladeFiles($name)
-    {
-        $bladeDirectory = resource_path("views/backend/{$name}");
-
-        if (! File::exists($bladeDirectory)) {
-            File::makeDirectory($bladeDirectory, 0755, true);
-            $this->info("Blade directory created: {$bladeDirectory}");
-        }
-
-        // Define paths for the template files
-        $filePaths = [
-            'add' => resource_path('views/templates/create.blade.php'),
-            'edit' => resource_path('views/templates/edit.blade.php'),
-            'all' => resource_path('views/templates/show.blade.php'),
-        ];
-
-        // Loop through the array to create each Blade file
-        foreach ($filePaths as $type => $path) {
-            if (File::exists($path)) {
-                $bladeContent = File::get($path);
-                File::put("{$bladeDirectory}/{$type}_{$name}.blade.php", $bladeContent);
-                $this->info("Blade file created: {$bladeDirectory}/{$type}_{$name}.blade.php");
-            } else {
-                $this->error("Template file not found: {$path}");
+            elseif ($type === 'boolean') {
+                $input = "<x-form.checkbox name=\"{$name}\" label=\"{$label}\" :checked=\"\$isEdit && \${$meta['lower']}->{$name}\" />";
             }
+            elseif ($type === 'enum') {
+                $options = implode("','", $props['options']['values']);
+                $input = "<x-form.select name=\"{$name}\" :options=\"['{$options}']\" :selected=\"\$isEdit ? \${$meta['lower']}->{$name} : null\" />";
+            }
+            elseif ($type === 'json') {
+                $input = "<x-form.textarea name=\"{$name}\" rows=\"3\">{{ \$isEdit ? json_encode(\${$meta['lower']}->{$name}) : '' }}</x-form.textarea>";
+            }
+            elseif ($type === 'integer' || $type === 'number') {
+                $input = "<x-form.text-input type=\"number\" name=\"{$name}\" :value=\"\$isEdit ? \${$meta['lower']}->{$name} : ''\" />";
+            }
+            else {
+                $input = "<x-form.text-input name=\"{$name}\" :value=\"\$isEdit ? \${$meta['lower']}->{$name} : ''\" />";
+            }
+
+            $out .= str_replace(
+                ['{{field}}', '{{label}}', '{{input}}'],
+                [$name, $label, $input],
+                $stub
+            ) . "\n\n";
         }
+
+        return $out;
     }
 
-    protected function createComponentWithDummyData($form_name, $model)
+    /**
+     * COMPONENT GENERATION
+     */
+    protected function generateComponent(array $meta, array $fields): void
     {
-        // Call the make:component command to create only the component class
-        $this->call('make:component', [
-            'name' => "{$this->folder_path}/{$this->component_folder}/{$form_name}",
+        $this->callSilent('make:component', [
+            'name' => "{$this->folderPath}/{$this->componentFolder}/{$meta['studly']}Form",
             '--inline' => true,
         ]);
 
-        $slug = $model.'-form';
+        $generatedFields = $this->buildFormFields($fields, $meta);
 
-        // Define the target path to manually create the blade file
-        $componentPath = resource_path("views/components/{$this->folder_path}/{$this->component_folder}/{$slug}.blade.php");
-        $componentDirectory = dirname($componentPath);
+        $template = File::get(resource_path('stubs/component-form.stub'));
+        $content = str_replace(
+            ['{{ModelStudly}}', '{{ModelLower}}', '{{generatedFields}}'],
+            [$meta['studly'], $meta['lower'], $generatedFields],
+            $template
+        );
 
-        // Ensure the directory exists
-        if (! File::exists($componentDirectory)) {
-            File::makeDirectory($componentDirectory, 0755, true);
+        $path = resource_path("views/components/{$this->folderPath}/{$this->componentFolder}/{$meta['lower']}-form.blade.php");
+        $this->ensureDirectoryExists(dirname($path));
+
+        File::put($path, $content);
+
+        $this->info("🧩 Component created: {$meta['lower']}-form");
+    }
+
+    /**
+     * MIGRATION BUILDER (ENUM SUPPORT)
+     */
+    protected function buildMigrationFields(array $fields): string
+    {
+        $lines = ["            \$table->id();"];
+
+        foreach ($fields as $name => $field) {
+
+            if ($name === 'id') continue;
+
+            $type = $field['type'];
+            $opt = $field['options'] ?? [];
+
+            if ($type === 'enum') {
+                $values = implode("','", $opt['values']);
+                $col = "\$table->enum('{$name}', ['{$values}'])";
+            } else {
+                $col = "\$table->{$type}('{$name}'";
+                if (isset($opt['maxLength'])) $col .= ", {$opt['maxLength']}";
+                $col .= ")";
+            }
+
+            if (!empty($opt['nullable'])) $col .= "->nullable()";
+            if (!empty($opt['unique'])) $col .= "->unique()";
+            if (!empty($opt['index'])) $col .= "->index()";
+            if (!empty($opt['useCurrent'])) $col .= "->useCurrent()";
+
+            if (array_key_exists('default', $opt)) {
+                $val = is_numeric($opt['default']) ? $opt['default'] : "'{$opt['default']}'";
+                $col .= "->default({$val})";
+            }
+
+            $lines[] = "            {$col};";
         }
 
-        $dummyTemplatePath = resource_path('views/templates/component-form.blade.php');
+        return implode("\n", $lines) . "\n";
+    }
 
-        // Check if the dummy template exists
-        if (File::exists($dummyTemplatePath)) {
-            $bladeContent = File::get($dummyTemplatePath);
+    protected function getLastMigrationFile(): ?string
+    {
+        $files = glob(database_path('migrations/*.php'));
+        usort($files, fn($a, $b) => filemtime($b) <=> filemtime($a));
+        return $files[0] ?? null;
+    }
 
-            // Create the view file manually
-            File::put($componentPath, $bladeContent);
-            $this->info("Blade component view created: {$componentPath}");
-        } else {
-            $this->error("Dummy template file not found: {$dummyTemplatePath}");
-        }
+    protected function ensureDirectoryExists(string $path): void
+    {
+        if (!File::exists($path)) File::makeDirectory($path, 0755, true);
     }
 }
