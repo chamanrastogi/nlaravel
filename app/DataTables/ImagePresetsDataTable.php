@@ -6,11 +6,7 @@ use App\Models\ImagePresets;
 use Illuminate\Database\Eloquent\Builder as QueryBuilder;
 use Illuminate\Support\Str;
 use Yajra\DataTables\EloquentDataTable;
-use Yajra\DataTables\Html\Builder as HtmlBuilder;
-use Yajra\DataTables\Html\Button;
 use Yajra\DataTables\Html\Column;
-use Yajra\DataTables\Html\Editor\Editor;
-use Yajra\DataTables\Html\Editor\Fields;
 use Yajra\DataTables\Services\DataTable;
 
 class ImagePresetsDataTable extends DataTable
@@ -18,18 +14,17 @@ class ImagePresetsDataTable extends DataTable
     /**
      * Build the DataTable class.
      *
-     * @param QueryBuilder<ImagePreset> $query Results from query() method.
+     * @param  QueryBuilder<ImagePreset>  $query  Results from query() method.
      */
-
     public function dataTable(QueryBuilder $query): EloquentDataTable
     {
         return (new EloquentDataTable($query))
             ->setRowClass(function ($row) {
-                return 'country-' . $row->id;
+                return 'country-'.$row->id;
             })
-
-             ->addColumn('code', function ($row) {
+            ->addColumn('code', function ($row) {
                 $name = Str::headline($row->name);
+
                 return $name;
             })
             ->addColumn('action', 'imagepresets.action')
@@ -40,10 +35,10 @@ class ImagePresetsDataTable extends DataTable
                 $status = $row->status == 0 ? 'Active' : 'Deactive';
 
                 return '<button type="button"
-                            onClick="statusFunction(' . $row->id . ', \'' . $name . '\')"
-                            class="shadow-none badge badge-light-' . $badge . ' warning changestatus' . $row->id . ' bs-tooltip"
+                            onClick="statusFunction('.$row->id.', \''.$name.'\')"
+                            class="shadow-none badge badge-light-'.$badge.' warning changestatus'.$row->id.' bs-tooltip"
                             data-toggle="tooltip" data-placement="top" title="Status"
-                            data-original-title="Status">' . $status . '</button>';
+                            data-original-title="Status">'.$status.'</button>';
             })
             // Action column (edit + delete only)
             ->addColumn('action', function ($row) {
@@ -51,21 +46,21 @@ class ImagePresetsDataTable extends DataTable
                 $edit = route('image_preset.edit', $row->id);
 
                 return
-                    '<a href="' . $edit . '"
+                    '<a href="'.$edit.'"
                         class="action-btn btn-edit bs-tooltip me-2"
                         data-toggle="tooltip" data-placement="top" title="Edit"
                         data-bs-original-title="Edit">
                         <i data-feather="edit"></i>
                     </a>'
-                    . ' <a href="javascript:void(0)"
-                        onClick="deleteFunction(' . $row->id . ', \'' . $name . '\')"
-                        class="action-btn btn-edit bs-tooltip me-2 delete' . $row->id . '"
+                    .' <a href="javascript:void(0)"
+                        onClick="deleteFunction('.$row->id.', \''.$name.'\')"
+                        class="action-btn btn-edit bs-tooltip me-2 delete'.$row->id.'"
                         data-toggle="tooltip" data-placement="top" title="Delete"
                         data-bs-original-title="Delete">
                         <i data-feather="trash-2"></i>
                     </a>';
             })
-            ->rawColumns(['code','action', 'status'])
+            ->rawColumns(['code', 'action', 'status'])
             ->setRowId('id');
     }
 
@@ -88,7 +83,7 @@ class ImagePresetsDataTable extends DataTable
             ->setTableId('proxytype-table')
             ->columns($this->getColumns())
             ->minifiedAjax()
-            ->orderBy(0,'asc')
+            ->orderBy(0, 'asc')
             ->parameters([
                 'processing' => true,
                 'serverSide' => true,
@@ -151,6 +146,6 @@ class ImagePresetsDataTable extends DataTable
      */
     protected function filename(): string
     {
-        return 'ImagePresets_' . date('YmdHis');
+        return 'ImagePresets_'.date('YmdHis');
     }
 }

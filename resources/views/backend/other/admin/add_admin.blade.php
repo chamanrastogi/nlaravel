@@ -7,33 +7,19 @@
         </a>
     </div>
 
-
     <div class="page-content">
-
-
         <div class="row">
             <div class="col-md-12 grid-margin stretch-card">
                 <div class="card">
                     <div class="card-body">
-
-                        <h6 class="card-title fw-bold">Add User </h6>
-
+                        <h6 class="card-title fw-bold">Add User</h6>
                         {{-- resources/views/components/backend/backend_component/admin-user-form.blade.php --}}
                         <x-backend.backend_component.admin-user-form :$roles :isEdit="false" />
                     </div>
-
-
-
-
-
                 </div>
             </div>
             <!-- middle wrapper end -->
-            <!-- right wrapper start -->
-
-            <!-- right wrapper end -->
         </div>
-
     </div>
     <script type="text/javascript">
         function mainThamUrl(input) {

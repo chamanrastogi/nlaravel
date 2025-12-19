@@ -17,7 +17,7 @@ class ImagePresetsController extends Controller
      */
     public function index(ImagePresetsDataTable $dataTable)
     {
-    return $dataTable->render('backend.image_preset.all_image_pre');
+        return $dataTable->render('backend.image_preset.all_image_pre');
     }
 
     /**

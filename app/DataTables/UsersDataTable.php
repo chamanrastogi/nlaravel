@@ -13,13 +13,13 @@ class UsersDataTable extends DataTable
     /**
      * Build the DataTable class.
      *
-     * @param QueryBuilder $query Results from query() method.
+     * @param  QueryBuilder  $query  Results from query() method.
      */
     public function dataTable(QueryBuilder $query): EloquentDataTable
     {
         return (new EloquentDataTable($query))
 
-            ->setRowClass(fn($row) => 'users-' . $row->id)
+            ->setRowClass(fn ($row) => 'users-'.$row->id)
             // STATUS BADGE (boolean: 0/1)
 
             ->addColumn('image', function (User $user) {
@@ -36,12 +36,11 @@ class UsersDataTable extends DataTable
                 $status = $row->status == 0 ? 'Active' : 'Deactive';
 
                 return '<button type="button"
-                            onClick="statusFunction(' . $row->id . ', \'' . $name . '\')"
-                            class="shadow-none badge badge-light-' . $badge . ' warning changestatus' . $row->id . ' bs-tooltip"
+                            onClick="statusFunction('.$row->id.', \''.$name.'\')"
+                            class="shadow-none badge badge-light-'.$badge.' warning changestatus'.$row->id.' bs-tooltip"
                             data-toggle="tooltip" data-placement="top" title="Status"
-                            data-original-title="Status">' . $status . '</button>';
+                            data-original-title="Status">'.$status.'</button>';
             })
-
 
             ->addColumn('role', function ($row) {
                 $colors = [
@@ -49,8 +48,9 @@ class UsersDataTable extends DataTable
                     'user' => 'warning',
                 ];
                 $label = ucfirst(str_replace('_', ' ', $row->role));
-                return '<span class="shadow-none badge badge-' . ($colors[$row->role] ?? 'secondary') . '">' .
-                    $label .
+
+                return '<span class="shadow-none badge badge-'.($colors[$row->role] ?? 'secondary').'">'.
+                    $label.
                     '</span>';
             })
 
@@ -61,7 +61,7 @@ class UsersDataTable extends DataTable
 
                 // Start with Edit button
                 $html = '
-                <a href="' . $edit . '" class="action-btn btn-edit me-2" title="Edit">
+                <a href="'.$edit.'" class="action-btn btn-edit me-2" title="Edit">
                 <i data-feather="edit"></i>
                 </a>
                 ';
@@ -70,7 +70,7 @@ class UsersDataTable extends DataTable
                 if ($row->id != 1) {
                     $html .= '
             <a href="javascript:void(0)"
-                onclick="deleteFunction(' . $row->id . ', \'' . $name . '\')"
+                onclick="deleteFunction('.$row->id.', \''.$name.'\')"
                 class="action-btn btn-edit text-danger"
                 title="Delete">
                 <i data-feather="trash-2"></i>
@@ -89,10 +89,9 @@ class UsersDataTable extends DataTable
                 return $html;
             })
 
-            ->rawColumns(['image','status', 'role', 'action'])
+            ->rawColumns(['image', 'status', 'role', 'action'])
             ->setRowId('id');
     }
-
 
     /**
      * Get the query source of dataTable.
@@ -111,7 +110,7 @@ class UsersDataTable extends DataTable
             ->setTableId('proxytype-table')
             ->columns($this->getColumns())
             ->minifiedAjax()
-            ->orderBy(0,'asc')
+            ->orderBy(0, 'asc')
             ->parameters([
                 'processing' => true,
                 'serverSide' => true,
@@ -174,6 +173,6 @@ class UsersDataTable extends DataTable
      */
     protected function filename(): string
     {
-        return 'Users_' . date('YmdHis');
+        return 'Users_'.date('YmdHis');
     }
 }

@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 
 class ColonyController extends Controller
 {
-        /**
+    /**
      * Display a listing of the resource.
      */
     public function index()
@@ -60,7 +60,7 @@ class ColonyController extends Controller
      */
     public function edit(Colony $colony)
     {
-       return view('backend.colony.edit_colony', compact('colony'));
+        return view('backend.colony.edit_colony', compact('colony'));
     }
 
     /**
@@ -73,7 +73,7 @@ class ColonyController extends Controller
         ]);
 
         $colony->update([
-            'name' => $request->name           
+            'name' => $request->name,
         ]);
         $notification = [
             'message' => 'Colony Updated Successfully',
@@ -82,6 +82,4 @@ class ColonyController extends Controller
 
         return redirect()->back()->with($notification);
     }
-
-   
 }

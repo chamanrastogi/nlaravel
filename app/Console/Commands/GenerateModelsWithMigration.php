@@ -9,9 +9,11 @@ use Illuminate\Support\Str;
 class GenerateModelsWithMigration extends Command
 {
     protected $signature = 'app:gen {--force}';
+
     protected $description = 'Generate models, controllers, migrations, views, datatables, and components.';
 
     protected string $folderPath = 'backend';
+
     protected string $componentFolder = 'backend_component';
 
     /**
@@ -38,7 +40,7 @@ class GenerateModelsWithMigration extends Command
                 'status' => ['type' => 'boolean', 'options' => ['default' => 0]],
                 'created_at' => ['type' => 'timestamp', 'options' => ['useCurrent' => true]],
                 'updated_at' => ['type' => 'timestamp', 'options' => ['useCurrent' => true]],
-            ]
+            ],
         ];
     }
 
@@ -79,8 +81,9 @@ class GenerateModelsWithMigration extends Command
         $path = app_path("Http/Controllers/Backend/{$controllerName}.php");
         $stub = base_path('resources/views/templates/stubs/custom-controller.stub');
 
-        if (File::exists($path) && !$this->option('force')) {
-            $this->warn("⏭ Controller exists, skipping");
+        if (File::exists($path) && ! $this->option('force')) {
+            $this->warn('⏭ Controller exists, skipping');
+
             return;
         }
 
@@ -132,7 +135,7 @@ class GenerateModelsWithMigration extends Command
         $this->callSilent('datatables:make', [
             'name' => $meta['studly'],
         ]);
-        $this->info("📦 DataTable created");
+        $this->info('📦 DataTable created');
     }
 
     /**
@@ -150,7 +153,9 @@ class GenerateModelsWithMigration extends Command
             $name = Str::before(basename($file), '.blade.php');
             $dest = "{$dir}/{$name}_{$meta['lower']}.blade.php";
 
-            if (File::exists($dest) && !$this->option('force')) continue;
+            if (File::exists($dest) && ! $this->option('force')) {
+                continue;
+            }
 
             $content = str_replace(
                 ['{{ModelStudly}}', '{{ModelLower}}'],
@@ -161,7 +166,7 @@ class GenerateModelsWithMigration extends Command
             File::put($dest, $content);
         }
 
-        $this->info("🧱 CRUD views created");
+        $this->info('🧱 CRUD views created');
     }
 
     /**
@@ -173,7 +178,9 @@ class GenerateModelsWithMigration extends Command
         $out = '';
 
         foreach ($fields as $name => $props) {
-            if (in_array($name, ['id', 'created_at', 'updated_at'])) continue;
+            if (in_array($name, ['id', 'created_at', 'updated_at'])) {
+                continue;
+            }
 
             $label = Str::title(str_replace('_', ' ', $name));
             $type = $props['type'] ?? 'string';
@@ -181,21 +188,16 @@ class GenerateModelsWithMigration extends Command
             // AUTO FIELD GENERATION
             if ($type === 'text') {
                 $input = "<x-form.textarea name=\"{$name}\" rows=\"3\">{{ \$isEdit ? \${$meta['lower']}->{$name} : '' }}</x-form.textarea>";
-            }
-            elseif ($type === 'boolean') {
+            } elseif ($type === 'boolean') {
                 $input = "<x-form.checkbox name=\"{$name}\" label=\"{$label}\" :checked=\"\$isEdit && \${$meta['lower']}->{$name}\" />";
-            }
-            elseif ($type === 'enum') {
+            } elseif ($type === 'enum') {
                 $options = implode("','", $props['options']['values']);
                 $input = "<x-form.select name=\"{$name}\" :options=\"['{$options}']\" :selected=\"\$isEdit ? \${$meta['lower']}->{$name} : null\" />";
-            }
-            elseif ($type === 'json') {
+            } elseif ($type === 'json') {
                 $input = "<x-form.textarea name=\"{$name}\" rows=\"3\">{{ \$isEdit ? json_encode(\${$meta['lower']}->{$name}) : '' }}</x-form.textarea>";
-            }
-            elseif ($type === 'integer' || $type === 'number') {
+            } elseif ($type === 'integer' || $type === 'number') {
                 $input = "<x-form.text-input type=\"number\" name=\"{$name}\" :value=\"\$isEdit ? \${$meta['lower']}->{$name} : ''\" />";
-            }
-            else {
+            } else {
                 $input = "<x-form.text-input name=\"{$name}\" :value=\"\$isEdit ? \${$meta['lower']}->{$name} : ''\" />";
             }
 
@@ -203,7 +205,7 @@ class GenerateModelsWithMigration extends Command
                 ['{{field}}', '{{label}}', '{{input}}'],
                 [$name, $label, $input],
                 $stub
-            ) . "\n\n";
+            )."\n\n";
         }
 
         return $out;
@@ -241,11 +243,13 @@ class GenerateModelsWithMigration extends Command
      */
     protected function buildMigrationFields(array $fields): string
     {
-        $lines = ["            \$table->id();"];
+        $lines = ['            $table->id();'];
 
         foreach ($fields as $name => $field) {
 
-            if ($name === 'id') continue;
+            if ($name === 'id') {
+                continue;
+            }
 
             $type = $field['type'];
             $opt = $field['options'] ?? [];
@@ -255,14 +259,24 @@ class GenerateModelsWithMigration extends Command
                 $col = "\$table->enum('{$name}', ['{$values}'])";
             } else {
                 $col = "\$table->{$type}('{$name}'";
-                if (isset($opt['maxLength'])) $col .= ", {$opt['maxLength']}";
-                $col .= ")";
+                if (isset($opt['maxLength'])) {
+                    $col .= ", {$opt['maxLength']}";
+                }
+                $col .= ')';
             }
 
-            if (!empty($opt['nullable'])) $col .= "->nullable()";
-            if (!empty($opt['unique'])) $col .= "->unique()";
-            if (!empty($opt['index'])) $col .= "->index()";
-            if (!empty($opt['useCurrent'])) $col .= "->useCurrent()";
+            if (! empty($opt['nullable'])) {
+                $col .= '->nullable()';
+            }
+            if (! empty($opt['unique'])) {
+                $col .= '->unique()';
+            }
+            if (! empty($opt['index'])) {
+                $col .= '->index()';
+            }
+            if (! empty($opt['useCurrent'])) {
+                $col .= '->useCurrent()';
+            }
 
             if (array_key_exists('default', $opt)) {
                 $val = is_numeric($opt['default']) ? $opt['default'] : "'{$opt['default']}'";
@@ -272,18 +286,21 @@ class GenerateModelsWithMigration extends Command
             $lines[] = "            {$col};";
         }
 
-        return implode("\n", $lines) . "\n";
+        return implode("\n", $lines)."\n";
     }
 
     protected function getLastMigrationFile(): ?string
     {
         $files = glob(database_path('migrations/*.php'));
-        usort($files, fn($a, $b) => filemtime($b) <=> filemtime($a));
+        usort($files, fn ($a, $b) => filemtime($b) <=> filemtime($a));
+
         return $files[0] ?? null;
     }
 
     protected function ensureDirectoryExists(string $path): void
     {
-        if (!File::exists($path)) File::makeDirectory($path, 0755, true);
+        if (! File::exists($path)) {
+            File::makeDirectory($path, 0755, true);
+        }
     }
 }

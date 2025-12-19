@@ -1,11 +1,12 @@
 <x-main-layout>
     @section('title', breadcrumb())
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.3/jquery.min.js"></script>
     <div class="seperator-header layout-top-spacing">
-        <a href="{{ route('add.admin') }}">
-            <h4 class="">Add Staff</h4>
+        <a href="{{ route('all.admin') }}">
+            <h4 class="">Show User</h4>
         </a>
     </div>
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.3/jquery.min.js"></script>
+
 
     <div class="page-content">
         <div class="row">
@@ -14,21 +15,14 @@
                     <div class="card-body">
 
                         <h6 class="card-title fw-bold">Edit User </h6>
-                       {{-- resources/views/components/backend/backend_component/admin-user-form.blade.php --}}
-                       <x-backend.backend_component.admin-user-form :$user :$roles :isEdit="true" />
+                        {{-- resources/views/components/backend/backend_component/admin-user-form.blade.php --}}
+                        <x-backend.backend_component.admin-user-form :$user :$roles :isEdit="true" />
 
                     </div>
-
-
-
-
-
                 </div>
             </div>
             <!-- middle wrapper end -->
-            <!-- right wrapper start -->
 
-            <!-- right wrapper end -->
         </div>
 
     </div>

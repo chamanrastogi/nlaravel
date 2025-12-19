@@ -32,6 +32,7 @@ class AdminController extends Controller
     public function AdminDashboard()
     {
         $template = SiteSetting::find(1);
+
         return view('admin.index', compact('template'));
     }
 
@@ -56,10 +57,10 @@ class AdminController extends Controller
         return redirect('/admin/login')->with($notification);
     }
 
-     public function AllAdmin(UsersDataTable $dataTable)
+    public function AllAdmin(UsersDataTable $dataTable)
     {
-        return $dataTable->render('backend.other.admin.all_admin');    }
-
+        return $dataTable->render('backend.other.admin.all_admin');
+    }
 
     // End Method
     public function AddAdmin()
@@ -193,7 +194,4 @@ class AdminController extends Controller
 
         return redirect()->back()->with($notification);
     }
-
-
-
 }
