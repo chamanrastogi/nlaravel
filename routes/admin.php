@@ -50,7 +50,6 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
     Route::post('/roles/delete', [UserRoleController::class, 'Delete'])->middleware('can:role.delete')->name('roles.delete');
 
     Route::controller(RoleController::class)->group(function () {
-        Route::get('/import/permission/ajax_load', 'Ajax_Data')->name('permission.ajax_load');
         Route::get('/import/permission', 'ImportPermission')->name('import.permission');
         Route::get('/export', 'Export')->name('export');
         Route::post('/import', 'Import')->name('import');
@@ -94,7 +93,12 @@ Route::middleware(['auth'])->prefix('admin')->group(function () {
 
     Route::put('password', [PasswordController::class, 'update'])->name('password.update');
 });
-Route::get('/admin/login', [AdminController::class, 'AdminLogin'])->name('admin.login')->middleware(RedirectIfAuthenticated::class);
-Route::post('admin/login', [AuthenticatedSessionController::class, 'store']);
-Route::get('/admin/logout', [AdminController::class, 'AdminLogout'])->name('admin.logout');
+Route::middleware(['guest'])->prefix('admin')->group(function () {
+    Route::get('/login', [AdminController::class, 'AdminLogin'])->name('admin.login');
+    Route::post('/login', [AuthenticatedSessionController::class, 'store']);
+});
+
+Route::middleware(['auth'])->prefix('admin')->group(function () {
+    Route::get('/logout', [AdminController::class, 'AdminLogout'])->name('admin.logout');
+});
 // End Group Admin Middleware

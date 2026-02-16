@@ -2,13 +2,17 @@
 
 namespace App\Traits;
 
+use Exception;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 trait CommonTrait
 {
     public function StatusUpdate(Request $request)
     {
-        $modelClass = 'App\\Models\\'.(($request->table));
+        $modelName = Str::studly(Str::singular($request->table));
+        $modelClass = 'App\\Models\\'.(($modelName));
         $table = $modelClass::find($request->id);
         $table->update([
             'status' => ($table->status == 1) ? 0 : 1,
@@ -19,7 +23,8 @@ trait CommonTrait
 
     public function delete(Request $request)
     {
-        $modelClass = 'App\\Models\\'.(($request->table));
+        $modelName = Str::studly(Str::singular($request->table));
+        $modelClass = 'App\\Models\\'.(($modelName));
         if (is_array($request->id)) {
             $table = $modelClass::whereIn('id', $request->id);
         } else {
@@ -68,5 +73,31 @@ trait CommonTrait
         ];
 
         return redirect()->back()->with($notification);
+    }
+
+    public function executeWithNotification(callable $callback, $successMsg = '', $errorMsg = '', $redirectBack = true)
+    {
+        try {
+            $result = $callback();
+
+            if ($successMsg) {
+                $notification = [
+                    'message' => $successMsg,
+                    'alert-type' => 'success',
+                ];
+                if ($redirectBack) {
+                    return redirect()->back()->with($notification);
+                }
+            }
+
+            return $result;
+        } catch (QueryException|Exception $e) {
+            $notification = [
+                'message' => $errorMsg.' '.$e->getMessage(),
+                'alert-type' => 'error',
+            ];
+
+            return redirect()->back()->with($notification);
+        }
     }
 }

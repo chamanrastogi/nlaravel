@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Backend;
 
+use App\DataTables\RoleDataTable;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Spatie\Permission\Models\Role;
@@ -11,11 +12,9 @@ class UserRoleController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(RoleDataTable $datatable)
     {
-        $roles = Role::all();
-
-        return view('backend.other.roles.all_roles', compact('roles'));
+        return $datatable->render('backend.other.roles.all_roles');
     }
 
     /**

@@ -2,10 +2,11 @@
     @section('title', breadcrumb())
     @php
         $name = '{{ModelLower}}';
+        $routeName = '{{RouteResource}}';
     @endphp
     <div class="seperator-header layout-top-spacing">
-        <a href="{{ route($name.'.create') }}">
-            <h4 class="">Add {{ Str::title($name) }}</h4>
+        <a href="{{ route($routeName.'.create') }}">
+            <h4 class="">Add {{ Str::headline($name) }}</h4>
         </a>
     </div>
     <div class="page-content">

@@ -1,13 +1,14 @@
+@props(['isEdit' => false, '{{ModelLower}}' => null])
+
 <x-form.form
-    :route="$isEdit ? route('{{ModelLower}}.update', ${{ModelLower}}->id) : route('{{ModelLower}}.store')"
+    :route="$isEdit ? route('{{route_name}}.update', ${{ModelLower}}) : route('{{route_name}}.store')"
+    :method="$isEdit ? 'PUT' : 'POST'"
     :isEdit="$isEdit"
 >
-
     {{-- Auto-generated form fields --}}
     {!! $generatedFields !!}
 
     <x-form.button type="submit">
         {{ $isEdit ? 'Update {{ModelStudly}}' : 'Create {{ModelStudly}}' }}
     </x-form.button>
-
 </x-form.form>

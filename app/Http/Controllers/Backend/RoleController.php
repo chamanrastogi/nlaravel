@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Backend;
 
+use App\DataTables\PermissionDataTable;
 use App\Exports\PermissionExport;
 use App\Http\Controllers\Controller;
 use App\Imports\PermissionImport;
@@ -18,11 +19,9 @@ class RoleController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(PermissionDataTable $datatable)
     {
-        $permissions = Permission::all();
-
-        return view('backend.other.permission.all_permission', compact('permissions'));
+        return $datatable->render('backend.other.permission.all_permission');
     }
 
     /**
@@ -223,65 +222,5 @@ class RoleController extends Controller
         return redirect()->back()->with($notification);
     }
 
-    // End Method
-    public function Ajax_Data(Request $request)
-    {
 
-        if ($request->ajax()) {
-            $query = Permission::select('id', 'name', 'group_name')->get();
-
-            return DataTables::of($query)
-                ->addColumn('sl', function (Permission $permission) {
-                    return $permission->id;
-                })
-                ->addColumn('name', function (Permission $permission) {
-                    return ! empty($permission->name) ? $permission->name : '-';
-                })
-                ->addColumn('group_name', function (Permission $permission) {
-                    return ! empty($permission->group_name) ? $permission->group_name : '-';
-                })
-
-                ->addColumn('action', function (Permission $permission) {
-
-                    $deleteForm = '
-        <form method="POST" action="'.route('permission.destroy', $permission->id).'" class="forms-sample d-inline">
-            '.csrf_field().method_field('DELETE').'
-            <a href="'.route('permission.edit', $permission->id).'" class="action-btn btn-edit bs-tooltip me-2"
-                data-toggle="tooltip" data-placement="top" title="Edit" data-bs-original-title="Edit">
-                <i data-feather="edit"></i>
-            </a>
-
-            <a href="'.route('permission.edit', $permission->id).'" class="action-btn btn-edit bs-tooltip me-2"
-                data-toggle="tooltip" data-placement="top" title="Edit" data-bs-original-title="Edit">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
-                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round" class="feather feather-edit">
-                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                </svg>
-            </a>
-
-            <button type="submit" class="btn btn-inverse-light border-0 bg-white btn-submit">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
-                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-                    stroke-linecap="round" stroke-linejoin="round" class="feather feather-trash-2">
-                    <polyline points="3 6 5 6 21 6"></polyline>
-                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4
-                             a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                    <line x1="10" y1="11" x2="10" y2="17"></line>
-                    <line x1="14" y1="11" x2="14" y2="17"></line>
-                </svg>
-            </button>
-        </form>
-    ';
-
-                    return $deleteForm;
-                })
-
-                ->rawColumns(['action'])
-                ->make(true);
-        } else {
-            return redirect()->route('admin.dashboard');
-        }
-    }
 }

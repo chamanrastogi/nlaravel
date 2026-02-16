@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\{{ModelStudly}};
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+
+class {{ModelStudly}}ApiController extends Controller
+{
+    /**
+     * Display a listing of the resource.
+     */
+    public function index()
+    {
+        ${{ModelPlural}} = {{ModelStudly}}::latest()->paginate(10);
+
+        return response()->json([
+            'success' => true,
+            'data' => ${{ModelPlural}}
+        ], Response::HTTP_OK);
+    }
+
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            // Add your validation rules here based on generator config
+            'name' => 'required|string|max:255',
+        ]);
+
+        $item = {{ModelStudly}}::create($request->all());
+
+        return response()->json([
+            'success' => true,
+            'message' => '{{ModelStudly}} created successfully',
+            'data' => $item
+        ], Response::HTTP_CREATED);
+    }
+
+    /**
+     * Display the specified resource.
+     */
+    public function show($id)
+    {
+        $item = {{ModelStudly}}::find($id);
+
+        if (!$item) {
+            return response()->json(['success' => false, 'message' => 'Not found'], 404);
+        }
+
+        return response()->json(['success' => true, 'data' => $item]);
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function update(Request $request, $id)
+    {
+        $item = {{ModelStudly}}::findOrFail($id);
+        $item->update($request->all());
+
+        return response()->json([
+            'success' => true,
+            'message' => '{{ModelStudly}} updated successfully',
+            'data' => $item
+        ]);
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy($id)
+    {
+        $item = {{ModelStudly}}::findOrFail($id);
+        $item->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => '{{ModelStudly}} deleted successfully'
+        ]);
+    }
+}

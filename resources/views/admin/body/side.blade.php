@@ -73,7 +73,7 @@
                          'label' => 'All Role in Permission',
                          'permission' => 'all.roles.permission',
                      ],
-                 ]" :activeRoutes="['admin/roles', 'admin/permission', 'admin/add/roles/permission']" :expandedRoutes="['admin/roles', 'admin/permission', 'admin/add/roles/permission']" />
+                 ]" :activeRoutes="['admin/roles', 'admin/permission', 'admin/add/roles/permission','admin/all/roles/permission']" :expandedRoutes="['admin/roles', 'admin/permission', 'admin/add/roles/permission']" />
 
              <x-backend.backend_component.side-menu-item permission="admin.menu" routeId="admin" icon="menu"
                  label="Manage Users" :submenu="[

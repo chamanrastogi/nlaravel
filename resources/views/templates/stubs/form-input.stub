@@ -1,0 +1,6 @@
+{{-- {{label}} Input --}}
+        <div class="col-lg-4 mb-3">
+            <x-form.input-label for="{{field}}" value="{{label}}" />
+            {{input}}
+            <x-form.input-error :messages="$errors->get('{{field}}')" class="pt-3" />
+        </div>

@@ -7,6 +7,5 @@ use Illuminate\Database\Eloquent\Model;
 class SiteSetting extends Model
 {
     protected $guarded = [];
-
     public $timestamps = false;
 }

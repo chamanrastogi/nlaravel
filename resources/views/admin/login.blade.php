@@ -1,5 +1,5 @@
 <x-other-layout>
-
+ @section('title', 'Login')
     <!-- Session Status -->
 
     <div class="col-6 d-lg-flex d-none h-100 my-auto top-0 start-0 text-center justify-content-center flex-column">
@@ -30,7 +30,7 @@
                     </div>
                     <form method="POST" action="{{ route('admin.login') }}" class="text-left login-form needs-validation" id="login" novalidate = "novalidate">
                         @csrf
-                    
+
                     <div class="col-md-12">
                         <div class="mb-3">
                             <x-form.input-label for="username" :value="__('Username')" />

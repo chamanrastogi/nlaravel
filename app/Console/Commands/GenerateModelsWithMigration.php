@@ -2,9 +2,11 @@
 
 namespace App\Console\Commands;
 
+use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
+use Spatie\Permission\Models\Permission;
 
 class GenerateModelsWithMigration extends Command
 {
@@ -12,77 +14,128 @@ class GenerateModelsWithMigration extends Command
 
     protected $description = 'Generate models, controllers, migrations, views, datatables, and components.';
 
-    protected string $folderPath = 'backend';
+    protected string $stubDir = 'resources/views/templates/stubs';
 
-    protected string $componentFolder = 'backend_component';
+    protected string $crudTemplateDir = 'resources/views/templates/crud';
 
-    /**
-     * MODEL FIELD CONFIGURATIONS
-     */
+    protected string $backendViewDir = 'resources/views/backend';
+
+    protected string $componentViewDir = 'resources/views/components/backend/backend_component';
+
+    protected string $controllerDir = 'app/Http/Controllers/Backend';
+
+    protected string $dataTableDir = 'app/DataTables';
+
+    protected string $apiControllerDir = 'app/Http/Controllers/Api';
+
+    protected string $webRoutesPath = 'routes/admin.php';
+
+    protected string $apiRoutesPath = 'routes/api.php';
+
     protected function configuration(): array
     {
         return [
-            'proxy_type' => [
+            'site_settings' => [
                 'id' => ['type' => 'id'],
-                'name' => ['type' => 'string', 'options' => ['maxLength' => 100]],
-                'slug' => ['type' => 'string', 'options' => ['maxLength' => 100, 'unique' => true]],
-                'display_name' => ['type' => 'string', 'options' => ['maxLength' => 255]],
-                'description' => ['type' => 'text', 'options' => ['nullable' => true]],
-                'billing_model' => [
-                    'type' => 'enum',
-                    'options' => [
-                        'values' => ['per_ip', 'per_gb', 'flat'],
-                        'default' => 'per_ip',
-                        'nullable' => false,
-                    ],
-                ],
-                'protocols' => ['type' => 'json', 'options' => ['nullable' => true]],
-                'status' => ['type' => 'boolean', 'options' => ['default' => 0]],
-                'created_at' => ['type' => 'timestamp', 'options' => ['useCurrent' => true]],
-                'updated_at' => ['type' => 'timestamp', 'options' => ['useCurrent' => true]],
+                'logo' => ['type' => 'string', 'options' => ['maxLength' => 100, 'nullable' => true]],
+                'favicon' => ['type' => 'string', 'options' => ['maxLength' => 100, 'nullable' => true]],
+                'site_title' => ['type' => 'string', 'options' => ['maxLength' => 20]],
+                'app_name' => ['type' => 'string', 'options' => ['maxLength' => 20, 'nullable' => true]],
+                'phone' => ['type' => 'string', 'options' => ['maxLength' => 50, 'nullable' => true]],
+                'email' => ['type' => 'string', 'options' => ['maxLength' => 50, 'nullable' => true]],
             ],
         ];
     }
 
-    /**
-     * MAIN HANDLER
-     */
-    public function handle()
+    public function handle(): int
     {
         foreach ($this->configuration() as $modelName => $fields) {
-            $meta = [
-                'name' => $modelName,
-                'studly' => Str::studly(Str::singular($modelName)),
-                'lower' => Str::lower($modelName),
-                'plural_snake' => Str::snake(Str::plural($modelName)),
-                'singular_snake' => Str::snake(Str::singular($modelName)),
-            ];
+            $meta = $this->buildMeta($modelName);
 
-            $this->info("\n🛠 Processing: {$meta['studly']}");
+            $this->info("\nProcessing: {$meta['studly']}");
 
-            $this->call('make:model', ['name' => $meta['studly']]);
-
+            // Keep currently active behavior and include UI generation for add/edit form flow.
             $this->generateController($meta);
-            $this->generateMigration($meta, $fields);
-            $this->generateDataTable($meta);
+            $this->generateApiController($meta);
             $this->generateBladeFiles($meta);
             $this->generateComponent($meta, $fields);
+            $this->appendRoutes($meta);
 
-            $this->info("✅ Completed: {$meta['studly']}");
+            // Optional generation steps:
+            // $this->generateMigration($meta, $fields);
+            // $this->generateDataTable($meta, $fields);
+            // $this->createPermissions($meta['lower']);
+
+            $this->info("Completed: {$meta['studly']}");
+        }
+
+        return self::SUCCESS;
+    }
+
+    protected function buildMeta(string $modelName): array
+    {
+        $singularSnake = Str::snake(Str::singular($modelName));
+        $pluralSnake = Str::snake(Str::plural($modelName));
+
+        return [
+            'studly' => Str::studly(Str::singular($modelName)),
+            'lower' => Str::lower(Str::singular($modelName)),
+            'singular_snake' => $singularSnake,
+            'plural_snake' => $pluralSnake,
+            // Route::resource/Route::apiResource names are plural.
+            'route_resource' => $pluralSnake,
+        ];
+    }
+
+    protected function generateBladeFiles(array $meta): void
+    {
+        $targetDir = base_path("{$this->backendViewDir}/{$meta['lower']}");
+        $this->ensureDirectoryExists($targetDir);
+
+        $templateSource = base_path($this->crudTemplateDir);
+
+        if (!File::isDirectory($templateSource)) {
+            $this->error("Blade template directory not found at: {$templateSource}");
+
+            return;
+        }
+
+        $templateFiles = File::glob("{$templateSource}/*.blade.php");
+
+        foreach ($templateFiles as $file) {
+            $templateName = Str::before(basename($file), '.blade.php');
+            $destPath = "{$targetDir}/{$templateName}_{$meta['lower']}.blade.php";
+
+            if (File::exists($destPath) && !$this->option('force')) {
+                $this->warn("Blade exists: {$templateName}, skipping");
+
+                continue;
+            }
+
+            $content = str_replace(
+                ['{{ModelStudly}}', '{{ModelLower}}', '{{RouteResource}}'],
+                [$meta['studly'], $meta['lower'], $meta['route_resource']],
+                File::get($file)
+            );
+
+            File::put($destPath, $content);
+            $this->info("View created: {$templateName}_{$meta['lower']}");
         }
     }
 
-    /**
-     * CONTROLLER GENERATION
-     */
     protected function generateController(array $meta): void
     {
-        $controllerName = "{$meta['studly']}Controller";
-        $path = app_path("Http/Controllers/Backend/{$controllerName}.php");
-        $stub = base_path('resources/views/templates/stubs/custom-controller.stub');
+        $path = base_path("{$this->controllerDir}/{$meta['studly']}Controller.php");
+        $stub = base_path("{$this->stubDir}/custom-controller.stub");
 
-        if (File::exists($path) && ! $this->option('force')) {
-            $this->warn('⏭ Controller exists, skipping');
+        if (File::exists($path) && !$this->option('force')) {
+            $this->warn('Controller exists, skipping');
+
+            return;
+        }
+
+        if (!File::exists($stub)) {
+            $this->error("Controller stub missing at: {$stub}");
 
             return;
         }
@@ -95,24 +148,58 @@ class GenerateModelsWithMigration extends Command
 
         $this->ensureDirectoryExists(dirname($path));
         File::put($path, $content);
-
-        $this->info("📦 Controller created: $controllerName");
+        $this->info('Controller created');
     }
 
-    /**
-     * MIGRATION GENERATION
-     */
+    protected function generateDataTable(array $meta, array $fields): void
+    {
+        $path = base_path("{$this->dataTableDir}/{$meta['studly']}DataTable.php");
+        if (File::exists($path) && !$this->option('force')) {
+            return;
+        }
+
+        $stub = base_path("{$this->stubDir}/datatable.stub");
+        if (!File::exists($stub)) {
+            return;
+        }
+
+        $columns = [];
+        foreach ($fields as $name => $field) {
+            if (in_array($name, ['status', 'action'], true)) {
+                continue;
+            }
+            $title = Str::headline($name);
+            $columns[] = "            Column::make('{$name}')->title('{$title}'),";
+        }
+        $columns[] = "            Column::computed('status'),";
+        $columns[] = "            Column::computed('action')->exportable(false)->printable(false)->width(60)->addClass('text-center'),";
+
+        $content = str_replace(
+            ['{{ModelStudly}}', '{{ModelLower}}', '{{Columns}}'],
+            [$meta['studly'], $meta['lower'], implode("\n", $columns)],
+            File::get($stub)
+        );
+
+        $this->ensureDirectoryExists(dirname($path));
+        File::put($path, $content);
+        $this->info('DataTable created');
+    }
+
     protected function generateMigration(array $meta, array $fields): void
     {
         $table = $meta['plural_snake'];
-        $name = "create_{$table}_table";
-
         $this->callSilent('make:migration', [
-            'name' => $name,
+            'name' => "create_{$table}_table",
             '--create' => $table,
         ]);
 
         $file = $this->getLastMigrationFile();
+        if (!$file || !File::exists($file)) {
+            $this->warn('Migration file was not found after generation.');
+
+            return;
+        }
+
         $schema = $this->buildMigrationFields($fields);
         $content = File::get($file);
 
@@ -122,185 +209,231 @@ class GenerateModelsWithMigration extends Command
             $content
         );
 
-        File::put($file, $updated);
+        if ($updated === null) {
+            $this->warn('Migration pattern replacement failed.');
 
-        $this->info("📦 Migration updated: $table");
-    }
-
-    /**
-     * DATATABLE GENERATION
-     */
-    protected function generateDataTable(array $meta): void
-    {
-        $this->callSilent('datatables:make', [
-            'name' => $meta['studly'],
-        ]);
-        $this->info('📦 DataTable created');
-    }
-
-    /**
-     * CRUD BLADE PAGE GENERATION
-     */
-    protected function generateBladeFiles(array $meta): void
-    {
-        $dir = resource_path("views/backend/{$meta['lower']}");
-        $this->ensureDirectoryExists($dir);
-
-        $templateDir = resource_path('views/templates/crud');
-        $templateFiles = File::glob("{$templateDir}/*.blade.php");
-
-        foreach ($templateFiles as $file) {
-            $name = Str::before(basename($file), '.blade.php');
-            $dest = "{$dir}/{$name}_{$meta['lower']}.blade.php";
-
-            if (File::exists($dest) && ! $this->option('force')) {
-                continue;
-            }
-
-            $content = str_replace(
-                ['{{ModelStudly}}', '{{ModelLower}}'],
-                [$meta['studly'], $meta['lower']],
-                File::get($file)
-            );
-
-            File::put($dest, $content);
+            return;
         }
 
-        $this->info('🧱 CRUD views created');
+        File::put($file, $updated);
+        $this->info('Migration updated');
     }
 
-    /**
-     * AUTOGENERATED COMPONENT FIELDS
-     */
+    protected function buildMigrationFields(array $fields): string
+    {
+        $lines = ['            $table->id();'];
+        foreach ($fields as $name => $field) {
+            if ($name === 'id') {
+                continue;
+            }
+            $type = $field['type'];
+            $opt = $field['options'] ?? [];
+
+            $col = "\$table->{$type}('{$name}'" . (isset($opt['maxLength']) ? ", {$opt['maxLength']}" : '') . ')';
+            if (!empty($opt['nullable'])) {
+                $col .= '->nullable()';
+            }
+            if (!empty($opt['unique'])) {
+                $col .= '->unique()';
+            }
+            if (!empty($opt['useCurrent'])) {
+                $col .= '->useCurrent()';
+            }
+            if (array_key_exists('default', $opt)) {
+                $val = is_numeric($opt['default']) ? $opt['default'] : "'{$opt['default']}'";
+                $col .= "->default({$val})";
+            }
+            $lines[] = "            {$col};";
+        }
+
+        return implode("\n", $lines) . "\n";
+    }
+
+    protected function generateComponent(array $meta, array $fields): void
+    {
+        $path = base_path("{$this->componentViewDir}/{$meta['singular_snake']}-form.blade.php");
+
+        if (File::exists($path) && !$this->option('force')) {
+            $this->warn('Component exists, skipping');
+
+            return;
+        }
+
+        $generatedFieldsHtml = $this->buildFormFields($fields, $meta);
+
+        $stubFile = base_path("{$this->stubDir}/component-form.stub");
+        if (!File::exists($stubFile)) {
+            $this->error("Stub missing: {$stubFile}");
+
+            return;
+        }
+
+        $stub = File::get($stubFile);
+
+        $content = str_replace(
+            [
+                '{{ModelStudly}}',
+                '{{ModelLower}}',
+                '{{route_name}}',
+                '{{generatedFields}}',
+                '{!! $generatedFields !!}',
+            ],
+            [
+                $meta['studly'],
+                $meta['lower'],
+                $meta['route_resource'],
+                $generatedFieldsHtml,
+                $generatedFieldsHtml,
+            ],
+            $stub
+        );
+
+        $this->ensureDirectoryExists(dirname($path));
+        File::put($path, $content);
+        $this->info("Component created: {$meta['singular_snake']}-form");
+    }
+
     protected function buildFormFields(array $fields, array $meta): string
     {
-        $stub = File::get(resource_path('stubs/form-input.stub'));
-        $out = '';
+        $stubPath = base_path("{$this->stubDir}/form-input.stub");
+        if (!File::exists($stubPath)) {
+            return '<!-- form-input.stub missing -->';
+        }
+
+        $fieldStub = File::get($stubPath);
+        $outputHtml = '';
 
         foreach ($fields as $name => $props) {
-            if (in_array($name, ['id', 'created_at', 'updated_at'])) {
+            if (in_array($name, ['id', 'created_at', 'updated_at'], true)) {
                 continue;
             }
 
             $label = Str::title(str_replace('_', ' ', $name));
             $type = $props['type'] ?? 'string';
+            $isNullable = (bool) ($props['options']['nullable'] ?? false);
+            $required = $isNullable ? '' : ' required';
+            $valueExpr = "old('{$name}', \${$meta['lower']}?->{$name})";
 
-            // AUTO FIELD GENERATION
-            if ($type === 'text') {
-                $input = "<x-form.textarea name=\"{$name}\" rows=\"3\">{{ \$isEdit ? \${$meta['lower']}->{$name} : '' }}</x-form.textarea>";
+            if (in_array($type, ['text', 'textarea'], true)) {
+                $input = "<x-form.textarea name=\"{$name}\" rows=\"3\" placeholder=\"{$label}\" :value=\"{$valueExpr}\"{$required} />";
             } elseif ($type === 'boolean') {
-                $input = "<x-form.checkbox name=\"{$name}\" label=\"{$label}\" :checked=\"\$isEdit && \${$meta['lower']}->{$name}\" />";
-            } elseif ($type === 'enum') {
-                $options = implode("','", $props['options']['values']);
-                $input = "<x-form.select name=\"{$name}\" :options=\"['{$options}']\" :selected=\"\$isEdit ? \${$meta['lower']}->{$name} : null\" />";
-            } elseif ($type === 'json') {
-                $input = "<x-form.textarea name=\"{$name}\" rows=\"3\">{{ \$isEdit ? json_encode(\${$meta['lower']}->{$name}) : '' }}</x-form.textarea>";
-            } elseif ($type === 'integer' || $type === 'number') {
-                $input = "<x-form.text-input type=\"number\" name=\"{$name}\" :value=\"\$isEdit ? \${$meta['lower']}->{$name} : ''\" />";
+                $input = "<x-form.checkbox name=\"{$name}\" label=\"{$label}\" :checked=\"old('{$name}', \${$meta['lower']}?->{$name} ?? 0) == 1\" />";
             } else {
-                $input = "<x-form.text-input name=\"{$name}\" :value=\"\$isEdit ? \${$meta['lower']}->{$name} : ''\" />";
+                $input = "<x-form.text-input name=\"{$name}\" :value=\"{$valueExpr}\"{$required} placeholder=\"{$label}\" />";
             }
 
-            $out .= str_replace(
+            $outputHtml .= str_replace(
                 ['{{field}}', '{{label}}', '{{input}}'],
                 [$name, $label, $input],
-                $stub
-            )."\n\n";
+                $fieldStub
+            ) . "\n";
         }
 
-        return $out;
-    }
-
-    /**
-     * COMPONENT GENERATION
-     */
-    protected function generateComponent(array $meta, array $fields): void
-    {
-        $this->callSilent('make:component', [
-            'name' => "{$this->folderPath}/{$this->componentFolder}/{$meta['studly']}Form",
-            '--inline' => true,
-        ]);
-
-        $generatedFields = $this->buildFormFields($fields, $meta);
-
-        $template = File::get(resource_path('stubs/component-form.stub'));
-        $content = str_replace(
-            ['{{ModelStudly}}', '{{ModelLower}}', '{{generatedFields}}'],
-            [$meta['studly'], $meta['lower'], $generatedFields],
-            $template
-        );
-
-        $path = resource_path("views/components/{$this->folderPath}/{$this->componentFolder}/{$meta['lower']}-form.blade.php");
-        $this->ensureDirectoryExists(dirname($path));
-
-        File::put($path, $content);
-
-        $this->info("🧩 Component created: {$meta['lower']}-form");
-    }
-
-    /**
-     * MIGRATION BUILDER (ENUM SUPPORT)
-     */
-    protected function buildMigrationFields(array $fields): string
-    {
-        $lines = ['            $table->id();'];
-
-        foreach ($fields as $name => $field) {
-
-            if ($name === 'id') {
-                continue;
-            }
-
-            $type = $field['type'];
-            $opt = $field['options'] ?? [];
-
-            if ($type === 'enum') {
-                $values = implode("','", $opt['values']);
-                $col = "\$table->enum('{$name}', ['{$values}'])";
-            } else {
-                $col = "\$table->{$type}('{$name}'";
-                if (isset($opt['maxLength'])) {
-                    $col .= ", {$opt['maxLength']}";
-                }
-                $col .= ')';
-            }
-
-            if (! empty($opt['nullable'])) {
-                $col .= '->nullable()';
-            }
-            if (! empty($opt['unique'])) {
-                $col .= '->unique()';
-            }
-            if (! empty($opt['index'])) {
-                $col .= '->index()';
-            }
-            if (! empty($opt['useCurrent'])) {
-                $col .= '->useCurrent()';
-            }
-
-            if (array_key_exists('default', $opt)) {
-                $val = is_numeric($opt['default']) ? $opt['default'] : "'{$opt['default']}'";
-                $col .= "->default({$val})";
-            }
-
-            $lines[] = "            {$col};";
-        }
-
-        return implode("\n", $lines)."\n";
+        return $outputHtml;
     }
 
     protected function getLastMigrationFile(): ?string
     {
-        $files = glob(database_path('migrations/*.php'));
-        usort($files, fn ($a, $b) => filemtime($b) <=> filemtime($a));
+        $files = glob(database_path('migrations/*.php')) ?: [];
+        usort($files, static fn(string $a, string $b): int => filemtime($b) <=> filemtime($a));
 
         return $files[0] ?? null;
     }
 
     protected function ensureDirectoryExists(string $path): void
     {
-        if (! File::exists($path)) {
+        if (!File::exists($path)) {
             File::makeDirectory($path, 0755, true);
+        }
+    }
+
+    protected function createPermissions(string $model): void
+    {
+        $actions = ['menu', 'create', 'index', 'edit', 'status', 'delete'];
+        $permissions = [];
+
+        foreach ($actions as $action) {
+            $permissionName = strtolower($model) . '.' . $action;
+            $permission = Permission::firstOrCreate(['name' => $permissionName, 'group_name' => strtolower($model)]);
+            $permissions[] = $permission;
+        }
+
+        $user = User::find(1);
+
+        if ($user && $user->roles) {
+            foreach ($user->roles as $role) {
+                $role->givePermissionTo($permissions);
+                $this->info('Permissions assigned to role: ' . $role->name);
+            }
+        } else {
+            $this->warn('No authenticated user or user role found.');
+        }
+
+        $this->info("Permissions created for model: {$model}");
+    }
+
+    protected function generateApiController(array $meta): void
+    {
+        $path = base_path("{$this->apiControllerDir}/{$meta['studly']}ApiController.php");
+        $stub = base_path("{$this->stubDir}/api-controller.stub");
+
+        if (File::exists($path) && !$this->option('force')) {
+            $this->warn('API Controller exists, skipping');
+
+            return;
+        }
+
+        if (!File::exists($stub)) {
+            $this->error("API Controller stub missing at: {$stub}");
+
+            return;
+        }
+
+        $content = str_replace(
+            ['{{ModelStudly}}', '{{ModelLower}}', '{{ModelPlural}}'],
+            [$meta['studly'], $meta['lower'], $meta['plural_snake']],
+            File::get($stub)
+        );
+
+        $this->ensureDirectoryExists(dirname($path));
+        File::put($path, $content);
+        $this->info('API Controller created');
+    }
+
+    protected function appendRoutes(array $meta): void
+    {
+        $routesChanged = false;
+
+        $webPath = base_path($this->webRoutesPath);
+        $webController = "\\App\\Http\\Controllers\\Backend\\{$meta['studly']}Controller::class";
+        $webRouteString = "Route::resource('{$meta['route_resource']}', {$webController});";
+
+        if (File::exists($webPath)) {
+            $webContent = File::get($webPath);
+            if (!str_contains($webContent, "{$meta['studly']}Controller")) {
+                File::append($webPath, "\n" . $webRouteString);
+                $this->info('Web route added.');
+                $routesChanged = true;
+            }
+        }
+
+        $apiPath = base_path($this->apiRoutesPath);
+        if (File::exists($apiPath)) {
+            $apiController = "\\App\\Http\\Controllers\\Api\\{$meta['studly']}ApiController::class";
+            $apiRouteString = "Route::apiResource('{$meta['route_resource']}', {$apiController});";
+
+            $apiContent = File::get($apiPath);
+            if (!str_contains($apiContent, "{$meta['studly']}ApiController")) {
+                File::append($apiPath, "\n" . $apiRouteString);
+                $this->info('API route added.');
+                $routesChanged = true;
+            }
+        }
+
+        if ($routesChanged) {
+            $this->info('Clearing route cache...');
+            $this->callSilent('route:clear');
+            $this->info('Routes synchronized successfully.');
         }
     }
 }

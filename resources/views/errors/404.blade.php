@@ -1,11 +1,10 @@
 <x-errors-layout>
    @php
-   $template = App\Models\SiteSetting::select('site_title','meta_description','meta_keywords')->find(1);
+   $template = App\Models\SiteSetting::select('site_title')->find(1);
   @endphp
    @section('main')
    @section('title', '404 - Page not found')
-   @section('meta_description', $template->meta_description)
-   @section('meta_keywords', $template->meta_keywords)
+
 
    <div class="container-fluid error-content">
       <div class="">
