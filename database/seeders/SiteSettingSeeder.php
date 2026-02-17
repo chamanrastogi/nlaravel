@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 class SiteSettingSeeder extends Seeder
 {
@@ -11,6 +12,13 @@ class SiteSettingSeeder extends Seeder
      */
     public function run(): void
     {
-        //
+        DB::table('site_settings')->insert([
+            'logo' => '',
+            'favicon' => '',
+            'site_title' => 'India Health Care',
+            'app_name' => 'India Health Care',
+            'phone' => '',
+            'email' => '',
+        ]);
     }
 }
