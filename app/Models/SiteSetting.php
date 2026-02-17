@@ -2,10 +2,11 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use MongoDB\Laravel\Eloquent\Model;
 
 class SiteSetting extends Model
 {
+    protected $connection = 'mongodb';
     protected $guarded = [];
     public $timestamps = false;
 }

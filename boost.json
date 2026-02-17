@@ -2,9 +2,7 @@
     "agents": [
         "copilot"
     ],
-    "editors": [
-        "vscode"
-    ],
-    "guidelines": [],
-    "herd_mcp": true
+    "skills": [
+        "pest-testing"
+    ]
 }
