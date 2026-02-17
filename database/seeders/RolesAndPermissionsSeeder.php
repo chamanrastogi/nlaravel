@@ -10,9 +10,6 @@ class RolesAndPermissionsSeeder extends Seeder
 {
     public function run(): void
     {
-        // Optional: Clear cached roles and permissions
-        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
-
         // Insert roles
         $now = now();
 
@@ -103,6 +100,5 @@ class RolesAndPermissionsSeeder extends Seeder
             );
         }
 
-        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
     }
 }

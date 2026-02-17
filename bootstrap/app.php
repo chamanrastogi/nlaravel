@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\RedirectIfAuthenticated;
+use App\Http\Middleware\Permission;
 use App\Http\Middleware\Role;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -18,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(RedirectIfAuthenticated::class);
         $middleware->alias([
             'role' => Role::class,
+            'can' => Permission::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

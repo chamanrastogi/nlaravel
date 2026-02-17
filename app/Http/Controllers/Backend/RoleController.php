@@ -6,13 +6,13 @@ use App\DataTables\PermissionDataTable;
 use App\Exports\PermissionExport;
 use App\Http\Controllers\Controller;
 use App\Imports\PermissionImport;
+use App\Models\Permission;
+use App\Models\Role;
 use App\Models\User;
 use DataTables;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
-use Spatie\Permission\Models\Permission;
-use Spatie\Permission\Models\Role;
 
 class RoleController extends Controller
 {
@@ -101,6 +101,13 @@ class RoleController extends Controller
         ];
 
         return redirect()->back()->with($notification);
+    }
+
+    public function Delete(Request $request)
+    {
+        Permission::findOrFail($request->id)->delete();
+
+        return response()->json(['status' => 'ok']);
     }
 
     public function ImportPermission()

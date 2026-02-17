@@ -4,7 +4,9 @@ namespace App\Providers;
 
 use App\Models\SiteSetting;
 use App\Models\SmtpSetting;
+use App\Models\User;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 
@@ -23,6 +25,18 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Gate::before(function (?User $user, string $ability): ?bool {
+            if (! $user) {
+                return false;
+            }
+
+            if ($user->hasPermissionTo($ability)) {
+                return true;
+            }
+
+            return null;
+        });
+
         Paginator::defaultView('components.pagination.default');
 
         Paginator::defaultSimpleView('components.pagination.simple');

@@ -2,9 +2,9 @@
 
 namespace App\DataTables;
 
-use Spatie\Permission\Models\Permission;
-use Illuminate\Database\Eloquent\Builder as QueryBuilder;
-use Yajra\DataTables\EloquentDataTable;
+use App\Models\Permission;
+use Illuminate\Support\Collection;
+use Yajra\DataTables\CollectionDataTable;
 use Yajra\DataTables\Html\Builder as HtmlBuilder;
 use Yajra\DataTables\Html\Column;
 use Yajra\DataTables\Services\DataTable;
@@ -14,9 +14,9 @@ class PermissionDataTable extends DataTable
     /**
      * Build the DataTable class.
      */
-    public function dataTable(QueryBuilder $query): EloquentDataTable
+    public function dataTable(Collection $query): CollectionDataTable
     {
-        return (new EloquentDataTable($query))
+        return (new CollectionDataTable($query))
             ->addIndexColumn() // SL column
             ->editColumn('name', fn ($row) => $row->name ?: '-')
             ->editColumn('group_name', fn ($row) => $row->group_name ?: '-')
@@ -46,9 +46,9 @@ class PermissionDataTable extends DataTable
     /**
      * Get the query source.
      */
-    public function query(Permission $model): QueryBuilder
+    public function query(Permission $model): Collection
     {
-        return $model->select('id', 'name', 'group_name', 'created_at');
+        return $model->select('id', 'name', 'group_name', 'created_at')->get();
     }
 
     /**

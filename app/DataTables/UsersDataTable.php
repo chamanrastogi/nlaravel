@@ -3,8 +3,8 @@
 namespace App\DataTables;
 
 use App\Models\User;
-use Illuminate\Database\Eloquent\Builder as QueryBuilder;
-use Yajra\DataTables\EloquentDataTable;
+use Illuminate\Support\Collection;
+use Yajra\DataTables\CollectionDataTable;
 use Yajra\DataTables\Html\Column;
 use Yajra\DataTables\Services\DataTable;
 
@@ -13,11 +13,11 @@ class UsersDataTable extends DataTable
     /**
      * Build the DataTable class.
      *
-     * @param  QueryBuilder  $query  Results from query() method.
+     * @param  Collection<int, User>  $query  Results from query() method.
      */
-    public function dataTable(QueryBuilder $query): EloquentDataTable
+    public function dataTable(Collection $query): CollectionDataTable
     {
-        return (new EloquentDataTable($query))
+        return (new CollectionDataTable($query))
 
             ->setRowClass(fn ($row) => 'users-'.$row->id)
             // STATUS BADGE (boolean: 0/1)
@@ -96,9 +96,9 @@ class UsersDataTable extends DataTable
     /**
      * Get the query source of dataTable.
      */
-    public function query(User $model): QueryBuilder
+    public function query(User $model): Collection
     {
-        return $model->newQuery();
+        return $model->newQuery()->get();
     }
 
     /**

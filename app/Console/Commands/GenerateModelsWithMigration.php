@@ -2,11 +2,11 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Permission;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
-use Spatie\Permission\Models\Permission;
 
 class GenerateModelsWithMigration extends Command
 {
@@ -362,7 +362,7 @@ class GenerateModelsWithMigration extends Command
 
         if ($user && $user->roles) {
             foreach ($user->roles as $role) {
-                $role->givePermissionTo($permissions);
+                $role->syncPermissions(collect($permissions)->pluck('id')->all());
                 $this->info('Permissions assigned to role: ' . $role->name);
             }
         } else {

@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Backend;
 
 use App\DataTables\RoleDataTable;
 use App\Http\Controllers\Controller;
+use App\Models\Role;
 use Illuminate\Http\Request;
-use Spatie\Permission\Models\Role;
 
 class UserRoleController extends Controller
 {

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\DataTables\UsersDataTable;
 use App\Models\ImagePresets;
+use App\Models\Role;
 use App\Models\SiteSetting;
 use App\Models\User;
 use App\Traits\ImageGenTrait;
@@ -11,7 +12,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Spatie\Permission\Models\Role;
 
 class AdminController extends Controller
 {
@@ -31,8 +31,7 @@ class AdminController extends Controller
 
     public function AdminDashboard()
     {
-        $template = SiteSetting::find(1);
-
+        $template = SiteSetting::first();
         return view('admin.index', compact('template'));
     }
 
@@ -160,7 +159,7 @@ class AdminController extends Controller
         $user->save();
 
         if ($user->id != 1) {
-            $user->roles()->detach();
+            $user->clearRoles();
             if ($request->roles) {
                 $user->assignRole($request->roles);
             }

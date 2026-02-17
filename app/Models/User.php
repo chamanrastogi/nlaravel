@@ -6,15 +6,14 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use MongoDB\Laravel\Auth\User as Authenticatable;
-use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable implements MustVerifyEmail
 {
     protected $connection = 'mongodb';
     use HasFactory,
-        HasRoles,
         Notifiable;
 
     /**
@@ -87,9 +86,88 @@ class User extends Authenticatable implements MustVerifyEmail
             if (! $role->hasPermissionTo($permission->name)) {
                 $hasPermission = false;
             }
-
-            return $hasPermission;
         }
+
+        return $hasPermission;
     } // End Method
 
+    public function getRolesAttribute(): Collection
+    {
+        $roleIds = DB::connection('mongodb')
+            ->table('model_has_roles')
+            ->where('model_type', self::class)
+            ->where('model_id', $this->getKey())
+            ->pluck('role_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        if (empty($roleIds)) {
+            return collect();
+        }
+
+        return Role::query()->whereIn('id', $roleIds)->get();
+    }
+
+    public function assignRole($role): void
+    {
+        $roleId = is_numeric($role)
+            ? (int) $role
+            : (int) Role::query()->where('name', $role)->value('id');
+
+        if ($roleId <= 0) {
+            return;
+        }
+
+        DB::connection('mongodb')->table('model_has_roles')->upsert(
+            [[
+                'role_id' => $roleId,
+                'model_type' => self::class,
+                'model_id' => $this->getKey(),
+            ]],
+            ['role_id', 'model_type', 'model_id'],
+            []
+        );
+    }
+
+    public function clearRoles(): void
+    {
+        DB::connection('mongodb')
+            ->table('model_has_roles')
+            ->where('model_type', self::class)
+            ->where('model_id', $this->getKey())
+            ->delete();
+    }
+
+    public function hasPermissionTo(string $permission): bool
+    {
+        if ($this->role === 'admin' && (int) $this->getKey() === 1) {
+            return true;
+        }
+
+        $permissionId = Permission::query()
+            ->where('name', $permission)
+            ->value('id');
+
+        if ($permissionId === null) {
+            return false;
+        }
+
+        $roleIds = DB::connection('mongodb')
+            ->table('model_has_roles')
+            ->where('model_type', self::class)
+            ->where('model_id', $this->getKey())
+            ->pluck('role_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        if (empty($roleIds)) {
+            return false;
+        }
+
+        return DB::connection('mongodb')
+            ->table('role_has_permissions')
+            ->whereIn('role_id', $roleIds)
+            ->where('permission_id', (int) $permissionId)
+            ->exists();
+    }
 }

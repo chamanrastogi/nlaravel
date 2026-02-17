@@ -2,8 +2,8 @@
 
 namespace App\Imports;
 
+use App\Models\Permission;
 use Maatwebsite\Excel\Concerns\ToModel;
-use Spatie\Permission\Models\Permission;
 
 class PermissionImport implements ToModel
 {

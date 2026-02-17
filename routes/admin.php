@@ -44,7 +44,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
     });
     // Permission All Route
     Route::resource('permission', RoleController::class)->middleware('can:permission.index, permission.create, permission.update');
-    Route::post('/permission/delete', [RoleController::class, 'Delete'])->middleware('permission.delete')->name('permission.delete');
+    Route::post('/permission/delete', [RoleController::class, 'Delete'])->middleware('can:permission.delete')->name('permission.delete');
 
     Route::resource('roles', UserRoleController::class)->middleware('can:role.index, role.create, role.update');
     Route::post('/roles/delete', [UserRoleController::class, 'Delete'])->middleware('can:role.delete')->name('roles.delete');

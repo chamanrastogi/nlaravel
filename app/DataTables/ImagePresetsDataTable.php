@@ -3,9 +3,9 @@
 namespace App\DataTables;
 
 use App\Models\ImagePresets;
-use Illuminate\Database\Eloquent\Builder as QueryBuilder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
-use Yajra\DataTables\EloquentDataTable;
+use Yajra\DataTables\CollectionDataTable;
 use Yajra\DataTables\Html\Column;
 use Yajra\DataTables\Services\DataTable;
 
@@ -14,11 +14,11 @@ class ImagePresetsDataTable extends DataTable
     /**
      * Build the DataTable class.
      *
-     * @param  QueryBuilder<ImagePreset>  $query  Results from query() method.
+     * @param  Collection<int, ImagePresets>  $query  Results from query() method.
      */
-    public function dataTable(QueryBuilder $query): EloquentDataTable
+    public function dataTable(Collection $query): CollectionDataTable
     {
-        return (new EloquentDataTable($query))
+        return (new CollectionDataTable($query))
             ->setRowClass(function ($row) {
                 return 'country-'.$row->id;
             })
@@ -27,8 +27,6 @@ class ImagePresetsDataTable extends DataTable
 
                 return $name;
             })
-            ->addColumn('action', 'imagepresets.action')
-
             ->addColumn('status', function ($row) {
                 $name = 'imagepresets';
                 $badge = $row->status == 1 ? 'danger' : 'success';
@@ -67,11 +65,11 @@ class ImagePresetsDataTable extends DataTable
     /**
      * Get the query source of dataTable.
      *
-     * @return QueryBuilder<ImagePreset>
+     * @return Collection<int, ImagePresets>
      */
-    public function query(ImagePresets $model): QueryBuilder
+    public function query(ImagePresets $model): Collection
     {
-        return $model->newQuery();
+        return $model->newQuery()->get();
     }
 
     /**

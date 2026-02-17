@@ -2,7 +2,7 @@
 
 namespace App\Exports;
 
-use Spatie\Permission\Models\Permission;
+use App\Models\Permission;
 use Maatwebsite\Excel\Concerns\FromCollection;
 
 class PermissionExport implements FromCollection

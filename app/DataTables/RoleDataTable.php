@@ -2,9 +2,9 @@
 
 namespace App\DataTables;
 
-use Illuminate\Database\Eloquent\Builder as QueryBuilder;
-use Spatie\Permission\Models\Role;
-use Yajra\DataTables\EloquentDataTable;
+use App\Models\Role;
+use Illuminate\Support\Collection;
+use Yajra\DataTables\CollectionDataTable;
 use Yajra\DataTables\Html\Builder as HtmlBuilder;
 use Yajra\DataTables\Html\Column;
 use Yajra\DataTables\Services\DataTable;
@@ -14,11 +14,11 @@ class RoleDataTable extends DataTable
     /**
      * Build the DataTable class.
      *
-     * @param  QueryBuilder<Role>  $query  Results from query() method.
+     * @param  Collection<int, Role>  $query  Results from query() method.
      */
-    public function dataTable(QueryBuilder $query): EloquentDataTable
+    public function dataTable(Collection $query): CollectionDataTable
     {
-        return (new EloquentDataTable($query))
+        return (new CollectionDataTable($query))
             ->setRowClass(function ($row) {
                 return 'role-'.$row->id;
             })
@@ -60,11 +60,11 @@ class RoleDataTable extends DataTable
     /**
      * Get the query source of dataTable.
      *
-     * @return QueryBuilder<Role>
+     * @return Collection<int, Role>
      */
-    public function query(Role $model): QueryBuilder
+    public function query(Role $model): Collection
     {
-        return $model->newQuery();
+        return $model->newQuery()->get();
     }
 
     /**
