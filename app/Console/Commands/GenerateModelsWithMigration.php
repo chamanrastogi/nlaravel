@@ -55,6 +55,7 @@ class GenerateModelsWithMigration extends Command
             $this->info("\nProcessing: {$meta['studly']}");
 
             // Keep currently active behavior and include UI generation for add/edit form flow.
+            $this->call('make:model', ['name' => $meta['studly']]);
             $this->generateController($meta);
             $this->generateApiController($meta);
             $this->generateBladeFiles($meta);
