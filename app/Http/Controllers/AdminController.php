@@ -25,8 +25,8 @@ class AdminController extends Controller
 
     public function __construct()
     {
-        $this->image_preset = ImagePresets::whereIn('id', [3, 4])->get();
-        $this->image_preset_main = ImagePresets::find(14);
+        $this->image_preset = ImagePresets::whereIn('id', ['69957efc3ac4291c600cdce4', '69957efc3ac4291c600cdce5'])->get();
+        $this->image_preset_main = ImagePresets::where('id', '69957efd3ac4291c600cdcef')->first();
     }
 
     public function AdminDashboard()
