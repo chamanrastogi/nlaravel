@@ -98,7 +98,7 @@ class User extends Authenticatable implements MustVerifyEmail
             ->where('model_type', self::class)
             ->where('model_id', $this->getKey())
             ->pluck('role_id')
-            ->map(fn ($id) => (int) $id)
+            ->map(fn ($id) => (string) $id)
             ->all();
 
         if (empty($roleIds)) {
@@ -111,10 +111,10 @@ class User extends Authenticatable implements MustVerifyEmail
     public function assignRole($role): void
     {
         $roleId = is_numeric($role)
-            ? (int) $role
-            : (int) Role::query()->where('name', $role)->value('id');
+            ? (string) $role
+            : (string) Role::query()->where('name', $role)->value('id');
 
-        if ($roleId <= 0) {
+        if (empty($roleId)) {
             return;
         }
 
@@ -122,11 +122,37 @@ class User extends Authenticatable implements MustVerifyEmail
             [[
                 'role_id' => $roleId,
                 'model_type' => self::class,
-                'model_id' => $this->getKey(),
+                'model_id' => (string) $this->getKey(),
             ]],
             ['role_id', 'model_type', 'model_id'],
             []
         );
+    }
+
+    /**
+     * Sync the given roles with the user (clear then assign).
+     * Accepts role ids, names, or Role models.
+     *
+     * @param  array|\Illuminate\Support\Collection  $roles
+     * @return void
+     */
+    public function syncRoles($roles): void
+    {
+        $this->clearRoles();
+
+        foreach ($roles as $role) {
+            if ($role instanceof Role) {
+                $this->assignRole($role->id);
+                continue;
+            }
+
+            if (is_numeric($role)) {
+                $this->assignRole((int) $role);
+                continue;
+            }
+
+            $this->assignRole((string) $role);
+        }
     }
 
     public function clearRoles(): void
@@ -134,7 +160,7 @@ class User extends Authenticatable implements MustVerifyEmail
         DB::connection('mongodb')
             ->table('model_has_roles')
             ->where('model_type', self::class)
-            ->where('model_id', $this->getKey())
+            ->where('model_id', (string) $this->getKey())
             ->delete();
     }
 
@@ -155,9 +181,9 @@ class User extends Authenticatable implements MustVerifyEmail
         $roleIds = DB::connection('mongodb')
             ->table('model_has_roles')
             ->where('model_type', self::class)
-            ->where('model_id', $this->getKey())
+            ->where('model_id', (string) $this->getKey())
             ->pluck('role_id')
-            ->map(fn ($id) => (int) $id)
+            ->map(fn ($id) => (string) $id)
             ->all();
 
         if (empty($roleIds)) {
@@ -167,7 +193,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return DB::connection('mongodb')
             ->table('role_has_permissions')
             ->whereIn('role_id', $roleIds)
-            ->where('permission_id', (int) $permissionId)
+            ->where('permission_id', (string) $permissionId)
             ->exists();
     }
 }

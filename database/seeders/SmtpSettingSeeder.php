@@ -13,7 +13,6 @@ class SmtpSettingSeeder extends Seeder
     public function run(): void
     {
          DB::table('smtp_settings')->insert([
-            'id' => 1,
             'mailer' => 'smtp',
             'host' => 'mail.mastheadtechnologies.in',
             'port' => '465',

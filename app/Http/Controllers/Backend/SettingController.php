@@ -28,7 +28,7 @@ class SettingController extends Controller
 
     public function SmtpSetting()
     {
-        $setting = SmtpSetting::find(1);
+        $setting = SmtpSetting::first();
 
         return view('backend.setting.smpt_update', compact('setting'));
     }
@@ -36,7 +36,8 @@ class SettingController extends Controller
     // End Method
     public function UpdateSmtpSetting(Request $request, $id)
     {
-        SmtpSetting::findOrFail($id)->update([
+        $id = (integer)$id;
+        SmtpSetting::first()->update([
             'mailer' => $request->mailer,
             'host' => $request->host,
             'port' => $request->port,
@@ -59,8 +60,7 @@ class SettingController extends Controller
     public function SiteSetting()
     {
 
-        $sitesetting = SiteSetting::find(1);
-
+        $sitesetting = SiteSetting::first();
         return view('backend.setting.site_update', compact('sitesetting'));
     }
 
@@ -68,7 +68,7 @@ class SettingController extends Controller
     public function UpdateSiteSetting(Request $request, $id)
     {
 
-        $site_id = $id;
+        $site_id = (integer)$id;
 
         $validated = $request->validate([
             'site_title' => 'required',
@@ -82,7 +82,8 @@ class SettingController extends Controller
             $image = $request->file('logo');
             $save_url = $this->imageGenrator($image, $this->image_preset_main, $this->image_preset, $this->path);
         } else {
-            $save_url = SiteSetting::find($site_id)->logo;
+
+            $save_url = SiteSetting::first()->logo;
         }
 
         if ($request->file('favicon')) {
@@ -91,7 +92,7 @@ class SettingController extends Controller
             $image = $request->file('favicon');
             $save_url2 = $this->imageGenrator($image, $this->image_preset_main, $this->image_preset, $this->path);
         } else {
-            $save_url2 = SiteSetting::find($site_id)->favicon;
+            $save_url2 = SiteSetting::first()->favicon;
         }
 
         if ($request->file('map')) {
@@ -100,9 +101,9 @@ class SettingController extends Controller
             $image = $request->file('map');
             $save_url_map = $this->imageGenrator($image, $this->image_preset_main, $this->image_preset, $this->path);
         } else {
-            $save_url_map = SiteSetting::find($site_id)->map;
+            $save_url_map = SiteSetting::first()->map;
         }
-        SiteSetting::findOrFail($site_id)->update([
+        SiteSetting::first()->update([
             'site_title' => $request->site_title,
             'phone' => $request->support_phone,
             'app_name' => $request->app_name,

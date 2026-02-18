@@ -38,7 +38,7 @@ class UserController extends Controller
     public function UserProfile()
     {
         $id = Auth::user()->id;
-        $profileData = User::find($id);
+        $profileData = User::where('id', $id)->first();
 
         return view('frontend.dashboard_edit_profile', compact('profileData'));
     }

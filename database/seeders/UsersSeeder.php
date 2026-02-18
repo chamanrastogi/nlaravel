@@ -16,7 +16,6 @@ class UsersSeeder extends Seeder
 
         DB::table('users')->insert([
             [
-                'id' => 1,
                 'name' => 'admin',
                 'username' => 'admin',
                 'email' => 'admin@gmail.com',
@@ -32,7 +31,7 @@ class UsersSeeder extends Seeder
                 'updated_at' => now(),
             ],
             [
-                'id' => 2,
+
                 'name' => 'sumit kumar',
                 'username' => 'sumit',
                 'email' => 'sumit@gmail.com',

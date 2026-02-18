@@ -59,10 +59,16 @@
         </div>
     </div>
 
+
     {{-- Roles --}}
     <div class="mb-3">
         <x-form.input-label for="roles" value="Role Name" />
-        <x-form.select name="roles" :options="$roles" :selected="isset($user) ? ($user->role == 'admin' ? $user->roles[0]->id : 2) : null" placeholder="Select Roles" />
+        <x-form.select
+            name="roles"
+            :options="$roles"
+            :selected="isset($user) ? ($user->role == 'admin' ? ($user->roles->first()?->id ?? 2) : 2) : null"
+            placeholder="Select Roles"
+        />
         <x-form.input-error :messages="$errors->get('roles')" />
     </div>
 

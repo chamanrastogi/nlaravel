@@ -111,10 +111,9 @@ class AdminController extends Controller
     // End Method
     public function EditAdmin($id)
     {
+        $user = User::where('id', $id)->get()->first();
 
-        $user = User::findOrFail($id);
         $roles = Role::pluck('name', 'id');
-
         return view('backend.other.admin.edit_admin', compact('user', 'roles'));
     } // End Method
 
