@@ -3,4 +3,5 @@
   //  $user->givePermissionTo(25);
  // echo 'here';
  echo 'Welcome to Laravel';
+ dd(Auth::check());
 @endphp

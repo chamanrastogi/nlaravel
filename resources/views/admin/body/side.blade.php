@@ -27,7 +27,7 @@
                      class="dropdown-toggle">
                      <div class="">
                          <i data-feather="home"></i>
-                         <span>Dashboard  </span>
+                         <span>Dashboard </span>
                      </div>
                      {{-- <div>
                          <i data-feather="chevron-right"></i>
@@ -58,7 +58,19 @@
                      ],
                  ]" :activeRoutes="['admin/image_preset']" />
 
-
+             <x-backend.backend_component.side-menu-item permission="category.menu" routeId="category" icon="menu"
+                 label="Category" :submenu="[
+                     [
+                         'route' => 'category.create',
+                         'label' => 'Add Category',
+                         'permission' => 'category.create',
+                     ],
+                     [
+                         'route' => 'category.index',
+                         'label' => 'Show Category',
+                         'permission' => 'category.index',
+                     ],
+                 ]" :activeRoutes="['admin/category']" />
              <x-backend.backend_component.side-menu-item permission="role.menu" routeId="roles" icon="menu"
                  label="Role & Permission" :submenu="[
                      ['route' => 'permission.index', 'label' => 'All Permission', 'permission' => 'permission.index'],
@@ -73,18 +85,23 @@
                          'label' => 'All Role in Permission',
                          'permission' => 'all.roles.permission',
                      ],
-                 ]" :activeRoutes="['admin/roles', 'admin/permission', 'admin/add/roles/permission','admin/all/roles/permission']" :expandedRoutes="['admin/roles', 'admin/permission', 'admin/add/roles/permission']" />
+                 ]" :activeRoutes="[
+                     'admin/roles',
+                     'admin/permission',
+                     'admin/add/roles/permission',
+                     'admin/all/roles/permission',
+                 ]" :expandedRoutes="['admin/roles', 'admin/permission', 'admin/add/roles/permission']" />
 
              <x-backend.backend_component.side-menu-item permission="admin.menu" routeId="admin" icon="menu"
                  label="Manage Users" :submenu="[
                      ['route' => 'admin.create', 'label' => 'Add User', 'permission' => 'admin.create'],
-                      ['route' => 'all.admin', 'label' => 'Show Users', 'permission' => 'all.admin'],
+                     ['route' => 'all.admin', 'label' => 'Show Users', 'permission' => 'all.admin'],
                  ]" :activeRoutes="['admin/add/admin', 'admin/all/admin']" :expandedRoutes="['admin/add/admin']" />
 
              <x-backend.backend_component.side-menu-item permission="smtp.menu" routeId="smtp.setting" icon="send"
                  label="SMTP Settings" :submenu="[]" :activeRoutes="[]" :expandedRoutes="[]" />
-             <x-backend.backend_component.side-menu-item permission="site.menu" routeId="site.setting"
-                 icon="settings" label="Settings" :submenu="[]" :activeRoutes="[]" :expandedRoutes="[]" />
+             <x-backend.backend_component.side-menu-item permission="site.menu" routeId="site.setting" icon="settings"
+                 label="Settings" :submenu="[]" :activeRoutes="[]" :expandedRoutes="[]" />
 
 
          </ul>

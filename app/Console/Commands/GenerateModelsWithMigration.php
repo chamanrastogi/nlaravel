@@ -35,14 +35,12 @@ class GenerateModelsWithMigration extends Command
     protected function configuration(): array
     {
         return [
-            'site_settings' => [
+            'category' => [
                 'id' => ['type' => 'id'],
-                'logo' => ['type' => 'string', 'options' => ['maxLength' => 100, 'nullable' => true]],
-                'favicon' => ['type' => 'string', 'options' => ['maxLength' => 100, 'nullable' => true]],
-                'site_title' => ['type' => 'string', 'options' => ['maxLength' => 20]],
-                'app_name' => ['type' => 'string', 'options' => ['maxLength' => 20, 'nullable' => true]],
-                'phone' => ['type' => 'string', 'options' => ['maxLength' => 50, 'nullable' => true]],
-                'email' => ['type' => 'string', 'options' => ['maxLength' => 50, 'nullable' => true]],
+                'image' => ['type' => 'string', 'options' => ['maxLength' => 100, 'nullable' => true]],
+                'name' => ['type' => 'string', 'options' => ['maxLength' => 100, 'nullable' => true]],
+
+                'status' => ['type' => 'boolean', 'options' => ['default' => 0]],
             ],
         ];
     }
@@ -55,16 +53,17 @@ class GenerateModelsWithMigration extends Command
             $this->info("\nProcessing: {$meta['studly']}");
 
             // Keep currently active behavior and include UI generation for add/edit form flow.
+            $this->call('make:model', ['name' => $meta['studly']]);
             $this->generateController($meta);
-            $this->generateApiController($meta);
+          //  $this->generateApiController($meta);
             $this->generateBladeFiles($meta);
             $this->generateComponent($meta, $fields);
             $this->appendRoutes($meta);
 
             // Optional generation steps:
-            // $this->generateMigration($meta, $fields);
-            // $this->generateDataTable($meta, $fields);
-            // $this->createPermissions($meta['lower']);
+             $this->generateMigration($meta, $fields);
+             $this->generateDataTable($meta, $fields);
+             $this->createPermissions($meta['lower']);
 
             $this->info("Completed: {$meta['studly']}");
         }
@@ -175,8 +174,8 @@ class GenerateModelsWithMigration extends Command
         $columns[] = "            Column::computed('action')->exportable(false)->printable(false)->width(60)->addClass('text-center'),";
 
         $content = str_replace(
-            ['{{ModelStudly}}', '{{ModelLower}}', '{{Columns}}'],
-            [$meta['studly'], $meta['lower'], implode("\n", $columns)],
+            ['{{ModelStudly}}', '{{ModelLower}}', '{{RouteResource}}', '{{Columns}}'],
+            [$meta['studly'], $meta['lower'], $meta['route_resource'], implode("\n", $columns)],
             File::get($stub)
         );
 
@@ -358,7 +357,7 @@ class GenerateModelsWithMigration extends Command
             $permissions[] = $permission;
         }
 
-        $user = User::find(1);
+        $user = User::first();
 
         if ($user && $user->roles) {
             foreach ($user->roles as $role) {

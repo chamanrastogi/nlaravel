@@ -12,6 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class AdminController extends Controller
 {
@@ -191,5 +192,16 @@ class AdminController extends Controller
         ];
 
         return redirect()->back()->with($notification);
+    }
+    public function StatusAdmin(Request $request)
+    {
+
+        $modelClass = User::class;
+        $table = $modelClass::find($request->id);
+        $table->update([
+            'status' => ($table->status == 1) ? 0 : 1,
+        ]);
+
+        return ($table->status == 0) ? 'active' : 'deactive';
     }
 }

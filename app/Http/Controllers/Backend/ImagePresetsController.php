@@ -5,12 +5,12 @@ namespace App\Http\Controllers\Backend;
 use App\DataTables\ImagePresetsDataTable;
 use App\Http\Controllers\Controller;
 use App\Models\ImagePresets;
-use App\Traits\CommonTrait;
+
 use Illuminate\Http\Request;
 
 class ImagePresetsController extends Controller
 {
-    use CommonTrait;
+
 
     /**
      * Display a listing of the resource.
@@ -90,6 +90,35 @@ class ImagePresetsController extends Controller
         ]);
         $notification = [
             'message' => 'Image Preset Updated Successfully',
+            'alert-type' => 'success',
+        ];
+
+        return redirect()->back()->with($notification);
+    }
+
+     public function StatusUpdate(Request $request)
+    {
+        $modelClass = ImagePresets::class;
+        $table = $modelClass::find($request->id);
+        $table->update([
+            'status' => ($table->status == 1) ? 0 : 1,
+        ]);
+
+        return ($table->status == 0) ? 'active' : 'deactive';
+    }
+
+    public function delete(Request $request)
+    {
+
+        $modelClass = ImagePresets::class;
+        if (is_array($request->id)) {
+            $table = $modelClass::whereIn('id', $request->id);
+        } else {
+            $table = $modelClass::find($request->id);
+        }
+        $table->delete();
+        $notification = [
+            'message' => ''.ucfirst($request->table).' Record Deleted successfully',
             'alert-type' => 'success',
         ];
 

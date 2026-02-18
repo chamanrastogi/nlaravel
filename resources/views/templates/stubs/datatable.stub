@@ -12,29 +12,53 @@ class {{ModelStudly}}DataTable extends DataTable
 {
     public function dataTable(QueryBuilder $query): EloquentDataTable
     {
+        $search = trim((string) $this->request()->input('search.value', ''));
+        $totalRecords = (clone $query)->count();
+
+        if ($search !== '') {
+            $query = $this->applySearch($query, $search);
+        }
+
+        $filteredRecords = $search === '' ? $totalRecords : (clone $query)->count();
+
         return (new EloquentDataTable($query))
-            ->setRowClass(fn($row) => 'row-'.$row->id)
+            ->setTotalRecords($totalRecords)
+            ->setFilteredRecords($filteredRecords)
+            ->skipAutoFilter()
+            ->setRowClass(fn ($row) => 'row-'.$row->id)
             ->addColumn('status', function ($row) {
                 $name = '{{ModelLower}}';
-                $badge = $row->status == 1 ? 'success' : 'danger';
-                $statusText = $row->status == 1 ? 'Active' : 'Deactive';
+                $badge = $row->status == 1 ? 'danger' : 'success';
+                $statusText = $row->status == 0 ? 'Active' : 'Deactive';
 
                 return '<button type="button"
-                            onClick="statusFunction('.$row->id.', \''.$name.'\')"
+                            onClick="statusFunction(\''.$row->id.'\', \''.$name.'\')"
                             class="shadow-none badge badge-light-'.$badge.' warning changestatus'.$row->id.' bs-tooltip"
                             data-toggle="tooltip" data-placement="top" title="Status">'.$statusText.'</button>';
             })
             ->addColumn('action', function ($row) {
                 $name = '{{ModelLower}}';
-                $edit = route('{{ModelLower}}.edit', $row->id);
+                $edit = route('{{RouteResource}}.edit', $row->id);
 
                 return '<a href="'.$edit.'" class="action-btn btn-edit bs-tooltip me-2" data-toggle="tooltip" title="Edit">
                             <i data-feather="edit"></i>
                         </a>
-                        <a href="javascript:void(0)" onClick="deleteFunction('.$row->id.', \''.$name.'\')"
+                        <a href="javascript:void(0)" onClick="deleteFunction(\''.$row->id.'\', \''.$name.'\')"
                            class="action-btn btn-edit bs-tooltip delete'.$row->id.'" data-toggle="tooltip" title="Delete">
                             <i data-feather="trash-2"></i>
                         </a>';
+            })
+            ->order(function (QueryBuilder $query): void {
+                $columnIndex = (int) $this->request()->input('order.0.column', 0);
+                $direction = strtolower((string) $this->request()->input('order.0.dir', 'asc')) === 'desc' ? 'desc' : 'asc';
+                $requestedColumn = (string) $this->request()->input("columns.{$columnIndex}.data", 'id');
+
+                $column = $this->sanitizeColumn($requestedColumn);
+                if ($column === null || in_array($column, ['status', 'action', 'DT_RowIndex'], true)) {
+                    $column = 'id';
+                }
+
+                $query->orderBy($column, $direction);
             })
             ->rawColumns(['action', 'status'])
             ->setRowId('id');
@@ -52,27 +76,98 @@ class {{ModelStudly}}DataTable extends DataTable
             ->columns($this->getColumns())
             ->minifiedAjax()
             ->orderBy(0, 'asc')
+
             ->parameters([
                 'processing' => true,
                 'serverSide' => true,
-                'drawCallback' => 'function() { feather.replace(); }',
-                'dom' => " <'dt--top-section'<'row'<'col-md-6'lB><'col-md-6'f>>><'table-responsive'tr><'dt--bottom-section d-flex justify-content-between'<'dt--pages-count'i><'dt--pagination'p>>",
+                'pageLength' => 10,
+                'lengthMenu' => [[10, 25, 50, 100], [10, 25, 50, 100]],
+
+                'drawCallback' => 'function () {
+                    feather.replace();
+                }',
+
+                'dom' => "<'dt--top-section'<'row'
+                        <'col-md-6 d-flex align-items-center'lB>
+                        <'col-md-6 d-flex justify-content-end'f>
+                    >>".
+                    "<'table-responsive'tr>".
+                    "<'dt--bottom-section d-flex justify-content-between'
+                        <'dt--info'i>
+                        <'dt--pagination'p>
+                    >",
+
                 'buttons' => [
-                    ['extend' => 'copy', 'className' => 'btn btn-sm btn-light'],
-                    ['extend' => 'csv',  'className' => 'btn btn-sm btn-light'],
-                    ['extend' => 'excel','className' => 'btn btn-sm btn-light'],
-                    ['extend' => 'print','className' => 'btn btn-sm btn-light'],
+                    ['extend' => 'copy',  'className' => 'btn btn-sm btn-light'],
+                    ['extend' => 'csv',   'className' => 'btn btn-sm btn-light'],
+                    ['extend' => 'excel', 'className' => 'btn btn-sm btn-light'],
+                    ['extend' => 'print', 'className' => 'btn btn-sm btn-light'],
                 ],
-                'oLanguage' => [
-                    'oPaginate' => [
-                        'sPrevious' => '<i data-feather="arrow-left"></i>',
-                        'sNext' => '<i data-feather="arrow-right"></i>',
+
+                'language' => [
+                    'info' => 'Showing _START_ to _END_ of _TOTAL_ entries',
+                    'infoEmpty' => 'Showing 0 to 0 of 0 entries',
+                    'infoFiltered' => '(filtered from _MAX_ total entries)',
+                    'lengthMenu' => 'Show _MENU_ entries',
+                    'search' => '',
+                    'searchPlaceholder' => 'Search...',
+                    'paginate' => [
+                        'previous' => '<i data-feather="arrow-left"></i>',
+                        'next' => '<i data-feather="arrow-right"></i>',
                     ],
-                    'sSearch' => '<i data-feather="search"></i>',
-                    'sSearchPlaceholder' => 'Search...',
-                    'sLengthMenu' => 'Results : _MENU_',
                 ],
             ]);
+    }
+
+
+    protected function applySearch(QueryBuilder $query, string $search): QueryBuilder
+    {
+        $searchableColumns = $this->searchableColumnsFromRequest();
+
+        if (empty($searchableColumns)) {
+            return $query;
+        }
+
+        return $query->where(function (QueryBuilder $builder) use ($searchableColumns, $search): void {
+            foreach ($searchableColumns as $index => $column) {
+                if ($index === 0) {
+                    $builder->where($column, 'like', "%{$search}%");
+                } else {
+                    $builder->orWhere($column, 'like', "%{$search}%");
+                }
+            }
+        });
+    }
+
+    protected function searchableColumnsFromRequest(): array
+    {
+        $columns = (array) $this->request()->input('columns', []);
+        $searchable = [];
+
+        foreach ($columns as $column) {
+            $isSearchable = filter_var($column['searchable'] ?? false, FILTER_VALIDATE_BOOLEAN);
+            if (! $isSearchable) {
+                continue;
+            }
+
+            $name = $this->sanitizeColumn((string) ($column['data'] ?? ''));
+            if ($name === null || in_array($name, ['status', 'action', 'DT_RowIndex'], true)) {
+                continue;
+            }
+
+            $searchable[] = $name;
+        }
+
+        return array_values(array_unique($searchable));
+    }
+
+    protected function sanitizeColumn(string $column): ?string
+    {
+        if ($column === '' || ! preg_match('/^[A-Za-z0-9_.]+$/', $column)) {
+            return null;
+        }
+
+        return $column;
     }
 
     public function getColumns(): array

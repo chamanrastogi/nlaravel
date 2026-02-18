@@ -3,8 +3,8 @@
 namespace App\DataTables;
 
 use App\Models\Role;
-use Illuminate\Support\Collection;
-use Yajra\DataTables\CollectionDataTable;
+use Illuminate\Database\Eloquent\Builder as QueryBuilder;
+use Yajra\DataTables\EloquentDataTable;
 use Yajra\DataTables\Html\Builder as HtmlBuilder;
 use Yajra\DataTables\Html\Column;
 use Yajra\DataTables\Services\DataTable;
@@ -13,25 +13,24 @@ class RoleDataTable extends DataTable
 {
     /**
      * Build the DataTable class.
-     *
-     * @param  Collection<int, Role>  $query  Results from query() method.
      */
-    public function dataTable(Collection $query): CollectionDataTable
+    public function dataTable(QueryBuilder $query): EloquentDataTable
     {
-        return (new CollectionDataTable($query))
+        $search = trim((string) $this->request()->input('search.value', ''));
+        $totalRecords = (clone $query)->count();
+
+        if ($search !== '') {
+            $query = $this->applySearch($query, $search);
+        }
+
+        $filteredRecords = $search === '' ? $totalRecords : (clone $query)->count();
+
+        return (new EloquentDataTable($query))
+            ->setTotalRecords($totalRecords)
+            ->setFilteredRecords($filteredRecords)
+            ->skipAutoFilter()
             ->setRowClass(function ($row) {
                 return 'role-'.$row->id;
-            })
-            ->addColumn('status', function ($row) {
-                $name = 'roles';
-                $badge = $row->status == 1 ? 'danger' : 'success';
-                $status = $row->status == 0 ? 'Active' : 'Deactive';
-
-                return '<button type="button"
-                            onClick="statusFunction('.$row->id.', \''.$name.'\')"
-                            class="shadow-none badge badge-light-'.$badge.' warning changestatus'.$row->id.' bs-tooltip"
-                            data-toggle="tooltip" data-placement="top" title="Status"
-                            data-original-title="Status">'.$status.'</button>';
             })
             // Action column (edit + delete only)
             ->addColumn('action', function ($row) {
@@ -46,25 +45,43 @@ class RoleDataTable extends DataTable
                         <i data-feather="edit"></i>
                     </a>'
                     .' <a href="javascript:void(0)"
-                        onClick="deleteFunction('.$row->id.', \''.$name.'\')"
+                        onClick="deleteFunction(\''.$row->id.'\', \''.$name.'\')"
                         class="action-btn btn-edit bs-tooltip me-2 delete'.$row->id.'"
                         data-toggle="tooltip" data-placement="top" title="Delete"
                         data-bs-original-title="Delete">
                         <i data-feather="trash-2"></i>
                     </a>';
             })
+            ->order(function (QueryBuilder $query): void {
+                $columnMap = [
+                    0 => 'id',
+                    1 => 'name',
+                ];
+
+                $orderColumn = (int) $this->request()->input('order.0.column', 0);
+                $direction = strtolower((string) $this->request()->input('order.0.dir', 'asc')) === 'desc' ? 'desc' : 'asc';
+                $column = $columnMap[$orderColumn] ?? 'id';
+
+                $query->orderBy($column, $direction);
+            })
             ->rawColumns(['action'])
             ->setRowId('id');
     }
 
+    protected function applySearch(QueryBuilder $query, string $search): QueryBuilder
+    {
+        return $query->where(function (QueryBuilder $builder) use ($search): void {
+            $builder->where('id', 'like', "%{$search}%")
+                ->orWhere('name', 'like', "%{$search}%");
+        });
+    }
+
     /**
      * Get the query source of dataTable.
-     *
-     * @return Collection<int, Role>
      */
-    public function query(Role $model): Collection
+    public function query(Role $model): QueryBuilder
     {
-        return $model->newQuery()->get();
+        return $model->newQuery()->select(['id', 'name', 'created_at']);
     }
 
     /**
@@ -77,22 +94,26 @@ class RoleDataTable extends DataTable
             ->columns($this->getColumns())
             ->minifiedAjax()
             ->orderBy(0, 'asc')
+
             ->parameters([
                 'processing' => true,
                 'serverSide' => true,
                 'pageLength' => 10,
-                'lengthMenu' => [10, 25, 50, 100],
-                'drawCallback' => 'function() { feather.replace(); }',
+                'lengthMenu' => [[10, 25, 50, 100], [10, 25, 50, 100]],
+
+                'drawCallback' => 'function () {
+                    feather.replace();
+                }',
 
                 'dom' => "<'dt--top-section'<'row'
-                    <'col-md-6'lB>
-                    <'col-md-6'f>
-                >>
-                <'table-responsive'tr>
-                <'dt--bottom-section d-flex justify-content-between'
-                    <'dt--pages-count'i>
-                    <'dt--pagination'p>
-                >",
+                        <'col-md-6 d-flex align-items-center'lB>
+                        <'col-md-6 d-flex justify-content-end'f>
+                    >>".
+                    "<'table-responsive'tr>".
+                    "<'dt--bottom-section d-flex justify-content-between'
+                        <'dt--info'i>
+                        <'dt--pagination'p>
+                    >",
 
                 'buttons' => [
                     ['extend' => 'copy',  'className' => 'btn btn-sm btn-light'],
@@ -101,18 +122,21 @@ class RoleDataTable extends DataTable
                     ['extend' => 'print', 'className' => 'btn btn-sm btn-light'],
                 ],
 
-                'oLanguage' => [
-                    'oPaginate' => [
-                        'sPrevious' => '<i data-feather="arrow-left"></i>',
-                        'sNext' => '<i data-feather="arrow-right"></i>',
+                'language' => [
+                    'info' => 'Showing _START_ to _END_ of _TOTAL_ entries',
+                    'infoEmpty' => 'Showing 0 to 0 of 0 entries',
+                    'infoFiltered' => '(filtered from _MAX_ total entries)',
+                    'lengthMenu' => 'Show _MENU_ entries',
+                    'search' => '',
+                    'searchPlaceholder' => 'Search...',
+                    'paginate' => [
+                        'previous' => '<i data-feather="arrow-left"></i>',
+                        'next' => '<i data-feather="arrow-right"></i>',
                     ],
-                    'sInfo' => 'Showing page _PAGE_ of _PAGES_',
-                    'sSearch' => '<i data-feather="search"></i>',
-                    'sSearchPlaceholder' => 'Search...',
-                    'sLengthMenu' => 'Results : _MENU_',
                 ],
             ]);
     }
+
 
     /**
      * Get the dataTable columns definition.

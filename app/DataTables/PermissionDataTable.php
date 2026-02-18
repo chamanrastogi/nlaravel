@@ -3,8 +3,8 @@
 namespace App\DataTables;
 
 use App\Models\Permission;
-use Illuminate\Support\Collection;
-use Yajra\DataTables\CollectionDataTable;
+use Illuminate\Database\Eloquent\Builder as QueryBuilder;
+use Yajra\DataTables\EloquentDataTable;
 use Yajra\DataTables\Html\Builder as HtmlBuilder;
 use Yajra\DataTables\Html\Column;
 use Yajra\DataTables\Services\DataTable;
@@ -14,9 +14,21 @@ class PermissionDataTable extends DataTable
     /**
      * Build the DataTable class.
      */
-    public function dataTable(Collection $query): CollectionDataTable
+    public function dataTable(QueryBuilder $query): EloquentDataTable
     {
-        return (new CollectionDataTable($query))
+        $search = trim((string) $this->request()->input('search.value', ''));
+        $totalRecords = (clone $query)->count();
+
+        if ($search !== '') {
+            $query = $this->applySearch($query, $search);
+        }
+
+        $filteredRecords = $search === '' ? $totalRecords : (clone $query)->count();
+
+        return (new EloquentDataTable($query))
+            ->setTotalRecords($totalRecords)
+            ->setFilteredRecords($filteredRecords)
+            ->skipAutoFilter()
             ->addIndexColumn() // SL column
             ->editColumn('name', fn ($row) => $row->name ?: '-')
             ->editColumn('group_name', fn ($row) => $row->group_name ?: '-')
@@ -39,16 +51,37 @@ class PermissionDataTable extends DataTable
                     </button>
                 </form>';
             })
+            ->order(function (QueryBuilder $query): void {
+                $columnMap = [
+                    1 => 'name',
+                    2 => 'group_name',
+                ];
+
+                $orderColumn = (int) $this->request()->input('order.0.column', 1);
+                $direction = strtolower((string) $this->request()->input('order.0.dir', 'asc')) === 'desc' ? 'desc' : 'asc';
+                $column = $columnMap[$orderColumn] ?? 'name';
+
+                $query->orderBy($column, $direction);
+            })
             ->rawColumns(['action'])
             ->setRowId('id');
+    }
+
+    protected function applySearch(QueryBuilder $query, string $search): QueryBuilder
+    {
+        return $query->where(function (QueryBuilder $builder) use ($search): void {
+            $builder->where('id', 'like', "%{$search}%")
+                ->orWhere('name', 'like', "%{$search}%")
+                ->orWhere('group_name', 'like', "%{$search}%");
+        });
     }
 
     /**
      * Get the query source.
      */
-    public function query(Permission $model): Collection
+    public function query(Permission $model): QueryBuilder
     {
-        return $model->select('id', 'name', 'group_name', 'created_at')->get();
+        return $model->newQuery()->select(['id', 'name', 'group_name', 'created_at']);
     }
 
     /**
@@ -61,22 +94,26 @@ class PermissionDataTable extends DataTable
             ->columns($this->getColumns())
             ->minifiedAjax()
             ->orderBy(0, 'asc')
+
             ->parameters([
                 'processing' => true,
                 'serverSide' => true,
                 'pageLength' => 10,
-                'lengthMenu' => [10, 25, 50, 100],
-                'drawCallback' => 'function() { feather.replace(); }',
+                'lengthMenu' => [[10, 25, 50, 100], [10, 25, 50, 100]],
+
+                'drawCallback' => 'function () {
+                    feather.replace();
+                }',
 
                 'dom' => "<'dt--top-section'<'row'
-                    <'col-md-6'lB>
-                    <'col-md-6'f>
-                >>
-                <'table-responsive'tr>
-                <'dt--bottom-section d-flex justify-content-between'
-                    <'dt--pages-count'i>
-                    <'dt--pagination'p>
-                >",
+                        <'col-md-6 d-flex align-items-center'lB>
+                        <'col-md-6 d-flex justify-content-end'f>
+                    >>".
+                    "<'table-responsive'tr>".
+                    "<'dt--bottom-section d-flex justify-content-between'
+                        <'dt--info'i>
+                        <'dt--pagination'p>
+                    >",
 
                 'buttons' => [
                     ['extend' => 'copy',  'className' => 'btn btn-sm btn-light'],
@@ -85,18 +122,21 @@ class PermissionDataTable extends DataTable
                     ['extend' => 'print', 'className' => 'btn btn-sm btn-light'],
                 ],
 
-                'oLanguage' => [
-                    'oPaginate' => [
-                        'sPrevious' => '<i data-feather="arrow-left"></i>',
-                        'sNext' => '<i data-feather="arrow-right"></i>',
+                'language' => [
+                    'info' => 'Showing _START_ to _END_ of _TOTAL_ entries',
+                    'infoEmpty' => 'Showing 0 to 0 of 0 entries',
+                    'infoFiltered' => '(filtered from _MAX_ total entries)',
+                    'lengthMenu' => 'Show _MENU_ entries',
+                    'search' => '',
+                    'searchPlaceholder' => 'Search...',
+                    'paginate' => [
+                        'previous' => '<i data-feather="arrow-left"></i>',
+                        'next' => '<i data-feather="arrow-right"></i>',
                     ],
-                    'sInfo' => 'Showing page _PAGE_ of _PAGES_',
-                    'sSearch' => '<i data-feather="search"></i>',
-                    'sSearchPlaceholder' => 'Search...',
-                    'sLengthMenu' => 'Results : _MENU_',
                 ],
             ]);
-        }
+    }
+
     /**
      * Columns definition.
      */

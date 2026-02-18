@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\VerifyEmailController;
+use App\Http\Controllers\Backend\CategoryController;
 use App\Http\Controllers\Backend\ImagePresetsController;
 use App\Http\Controllers\Backend\RoleController;
 use App\Http\Controllers\Backend\SettingController;
@@ -29,6 +30,11 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
         Route::post('/delete/admin', 'DeleteAdmin')->name('admin.delete');
         Route::post('/admin/status', 'StatusAdmin')->name('admin.status');
     });
+
+      // Category  Routes
+    Route::resource('category', CategoryController::class)->middleware('can:category.index, category.create, category.update');
+    Route::post('/category/status', [CategoryController::class, 'StatusUpdate'])->middleware('can:category.status')->name('category.status');
+    Route::post('/category/delete', [CategoryController::class, 'Delete'])->middleware('can:category.delete')->name('category.delete');
 
     // Image Preset All Routes
     Route::resource('image_preset', ImagePresetsController::class)->middleware('can:image_preset.index, image_preset.create, image_preset.update');
@@ -102,3 +108,5 @@ Route::middleware(['auth'])->prefix('admin')->group(function () {
     Route::get('/logout', [AdminController::class, 'AdminLogout'])->name('admin.logout');
 });
 // End Group Admin Middleware
+
+Route::resource('categories', \App\Http\Controllers\Backend\CategoryController::class);
