@@ -53,17 +53,17 @@ class GenerateModelsWithMigration extends Command
             $this->info("\nProcessing: {$meta['studly']}");
 
             // Keep currently active behavior and include UI generation for add/edit form flow.
-            $this->call('make:model', ['name' => $meta['studly']]);
-            $this->generateController($meta);
-          //  $this->generateApiController($meta);
-            $this->generateBladeFiles($meta);
-            $this->generateComponent($meta, $fields);
-            $this->appendRoutes($meta);
+           // $this->call('make:model', ['name' => $meta['studly']]);
+           // $this->generateController($meta);
+           $this->generateApiController($meta);
+          //  $this->generateBladeFiles($meta);
+           // $this->generateComponent($meta, $fields);
+           // $this->appendRoutes($meta);
 
             // Optional generation steps:
-             $this->generateMigration($meta, $fields);
-             $this->generateDataTable($meta, $fields);
-             $this->createPermissions($meta['lower']);
+            // $this->generateMigration($meta, $fields);
+           //  $this->generateDataTable($meta, $fields);
+            // $this->createPermissions($meta['lower']);
 
             $this->info("Completed: {$meta['studly']}");
         }
