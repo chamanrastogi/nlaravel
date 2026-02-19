@@ -22,7 +22,7 @@ return new class extends Migration
             $table->string('phone', 20)->nullable();
             $table->integer('top')->default(0);
             $table->text('about')->nullable();
-            $table->enum('role', ['admin', 'user'])->default('user');
+            $table->enum('role', ['admin', 'employee','hr'])->default('employee');
             $table->boolean('status')->default(0);
             $table->rememberToken();
             $table->timestamps();

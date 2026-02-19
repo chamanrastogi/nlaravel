@@ -14,8 +14,8 @@ return new class extends Migration
         Schema::create('image_presets', function (Blueprint $table) {
             $table->id();
             $table->string('name', 25)->nullable();
-            $table->integer('width');
-            $table->integer('height');
+            $table->integer('width')->nullable();
+            $table->integer('height')->nullable();
             $table->boolean('status')->default(0);
         });
     }
