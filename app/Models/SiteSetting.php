@@ -6,6 +6,14 @@ use Illuminate\Database\Eloquent\Model;
 
 class SiteSetting extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'logo',
+        'favicon',
+        'site_title',
+        'app_name',
+        'phone',
+        'email',
+    ];
+
     public $timestamps = false;
 }

@@ -63,9 +63,9 @@ class GenerateModelsWithMigration extends Command
             $this->appendRoutes($meta);
 
             // Optional generation steps:
-            // $this->generateMigration($meta, $fields);
-            // $this->generateDataTable($meta, $fields);
-            // $this->createPermissions($meta['lower']);
+            $this->generateMigration($meta, $fields);
+            $this->generateDataTable($meta, $fields);
+            $this->createPermissions($meta['lower']);
 
             $this->info("Completed: {$meta['studly']}");
         }
@@ -95,7 +95,7 @@ class GenerateModelsWithMigration extends Command
 
         $templateSource = base_path($this->crudTemplateDir);
 
-        if (!File::isDirectory($templateSource)) {
+        if (! File::isDirectory($templateSource)) {
             $this->error("Blade template directory not found at: {$templateSource}");
 
             return;
@@ -107,17 +107,13 @@ class GenerateModelsWithMigration extends Command
             $templateName = Str::before(basename($file), '.blade.php');
             $destPath = "{$targetDir}/{$templateName}_{$meta['lower']}.blade.php";
 
-            if (File::exists($destPath) && !$this->option('force')) {
+            if (File::exists($destPath) && ! $this->option('force')) {
                 $this->warn("Blade exists: {$templateName}, skipping");
 
                 continue;
             }
 
-            $content = str_replace(
-                ['{{ModelStudly}}', '{{ModelLower}}', '{{RouteResource}}'],
-                [$meta['studly'], $meta['lower'], $meta['route_resource']],
-                File::get($file)
-            );
+            $content = $this->replaceStubPlaceholders(File::get($file), $meta);
 
             File::put($destPath, $content);
             $this->info("View created: {$templateName}_{$meta['lower']}");
@@ -129,23 +125,19 @@ class GenerateModelsWithMigration extends Command
         $path = base_path("{$this->controllerDir}/{$meta['studly']}Controller.php");
         $stub = base_path("{$this->stubDir}/custom-controller.stub");
 
-        if (File::exists($path) && !$this->option('force')) {
+        if (File::exists($path) && ! $this->option('force')) {
             $this->warn('Controller exists, skipping');
 
             return;
         }
 
-        if (!File::exists($stub)) {
+        if (! File::exists($stub)) {
             $this->error("Controller stub missing at: {$stub}");
 
             return;
         }
 
-        $content = str_replace(
-            ['{{ModelStudly}}', '{{ModelLower}}'],
-            [$meta['studly'], $meta['lower']],
-            File::get($stub)
-        );
+        $content = $this->replaceStubPlaceholders(File::get($stub), $meta);
 
         $this->ensureDirectoryExists(dirname($path));
         File::put($path, $content);
@@ -155,12 +147,12 @@ class GenerateModelsWithMigration extends Command
     protected function generateDataTable(array $meta, array $fields): void
     {
         $path = base_path("{$this->dataTableDir}/{$meta['studly']}DataTable.php");
-        if (File::exists($path) && !$this->option('force')) {
+        if (File::exists($path) && ! $this->option('force')) {
             return;
         }
 
         $stub = base_path("{$this->stubDir}/datatable.stub");
-        if (!File::exists($stub)) {
+        if (! File::exists($stub)) {
             return;
         }
 
@@ -175,11 +167,9 @@ class GenerateModelsWithMigration extends Command
         $columns[] = "            Column::computed('status'),";
         $columns[] = "            Column::computed('action')->exportable(false)->printable(false)->width(60)->addClass('text-center'),";
 
-        $content = str_replace(
-            ['{{ModelStudly}}', '{{ModelLower}}', '{{Columns}}'],
-            [$meta['studly'], $meta['lower'], implode("\n", $columns)],
-            File::get($stub)
-        );
+        $content = $this->replaceStubPlaceholders(File::get($stub), $meta, [
+            '{{Columns}}' => implode("\n", $columns),
+        ]);
 
         $this->ensureDirectoryExists(dirname($path));
         File::put($path, $content);
@@ -189,13 +179,20 @@ class GenerateModelsWithMigration extends Command
     protected function generateMigration(array $meta, array $fields): void
     {
         $table = $meta['plural_snake'];
+
+        if ($this->migrationExistsForTable($table) && ! $this->option('force')) {
+            $this->warn("Migration exists for table [{$table}], skipping");
+
+            return;
+        }
+
         $this->callSilent('make:migration', [
             'name' => "create_{$table}_table",
             '--create' => $table,
         ]);
 
         $file = $this->getLastMigrationFile();
-        if (!$file || !File::exists($file)) {
+        if (! $file || ! File::exists($file)) {
             $this->warn('Migration file was not found after generation.');
 
             return;
@@ -230,14 +227,14 @@ class GenerateModelsWithMigration extends Command
             $type = $field['type'];
             $opt = $field['options'] ?? [];
 
-            $col = "\$table->{$type}('{$name}'" . (isset($opt['maxLength']) ? ", {$opt['maxLength']}" : '') . ')';
-            if (!empty($opt['nullable'])) {
+            $col = "\$table->{$type}('{$name}'".(isset($opt['maxLength']) ? ", {$opt['maxLength']}" : '').')';
+            if (! empty($opt['nullable'])) {
                 $col .= '->nullable()';
             }
-            if (!empty($opt['unique'])) {
+            if (! empty($opt['unique'])) {
                 $col .= '->unique()';
             }
-            if (!empty($opt['useCurrent'])) {
+            if (! empty($opt['useCurrent'])) {
                 $col .= '->useCurrent()';
             }
             if (array_key_exists('default', $opt)) {
@@ -247,14 +244,14 @@ class GenerateModelsWithMigration extends Command
             $lines[] = "            {$col};";
         }
 
-        return implode("\n", $lines) . "\n";
+        return implode("\n", $lines)."\n";
     }
 
     protected function generateComponent(array $meta, array $fields): void
     {
         $path = base_path("{$this->componentViewDir}/{$meta['singular_snake']}-form.blade.php");
 
-        if (File::exists($path) && !$this->option('force')) {
+        if (File::exists($path) && ! $this->option('force')) {
             $this->warn('Component exists, skipping');
 
             return;
@@ -263,7 +260,7 @@ class GenerateModelsWithMigration extends Command
         $generatedFieldsHtml = $this->buildFormFields($fields, $meta);
 
         $stubFile = base_path("{$this->stubDir}/component-form.stub");
-        if (!File::exists($stubFile)) {
+        if (! File::exists($stubFile)) {
             $this->error("Stub missing: {$stubFile}");
 
             return;
@@ -271,23 +268,9 @@ class GenerateModelsWithMigration extends Command
 
         $stub = File::get($stubFile);
 
-        $content = str_replace(
-            [
-                '{{ModelStudly}}',
-                '{{ModelLower}}',
-                '{{route_name}}',
-                '{{generatedFields}}',
-                '{!! $generatedFields !!}',
-            ],
-            [
-                $meta['studly'],
-                $meta['lower'],
-                $meta['route_resource'],
-                $generatedFieldsHtml,
-                $generatedFieldsHtml,
-            ],
-            $stub
-        );
+        $content = $this->replaceStubPlaceholders($stub, $meta, [
+            '{{generatedFields}}' => $generatedFieldsHtml,
+        ]);
 
         $this->ensureDirectoryExists(dirname($path));
         File::put($path, $content);
@@ -296,15 +279,10 @@ class GenerateModelsWithMigration extends Command
 
     protected function buildFormFields(array $fields, array $meta): string
     {
-        $stubPath = base_path("{$this->stubDir}/form-input.stub");
-        if (!File::exists($stubPath)) {
-            return '<!-- form-input.stub missing -->';
-        }
-
-        $fieldStub = File::get($stubPath);
         $outputHtml = '';
 
         foreach ($fields as $name => $props) {
+
             if (in_array($name, ['id', 'created_at', 'updated_at'], true)) {
                 continue;
             }
@@ -313,21 +291,41 @@ class GenerateModelsWithMigration extends Command
             $type = $props['type'] ?? 'string';
             $isNullable = (bool) ($props['options']['nullable'] ?? false);
             $required = $isNullable ? '' : ' required';
-            $valueExpr = "old('{$name}', \${$meta['lower']}?->{$name})";
 
+            $modelVar = "\${$meta['lower']}";
+            $value = "old('{$name}', {$modelVar}->{$name} ?? '')";
+
+            // 🔥 Input Types
             if (in_array($type, ['text', 'textarea'], true)) {
-                $input = "<x-form.textarea name=\"{$name}\" rows=\"3\" placeholder=\"{$label}\" :value=\"{$valueExpr}\"{$required} />";
+
+                $input = <<<HTML
+<x-form.textarea name="{$name}" rows="3" :value="{$value}"{$required} placeholder="{$label}" />
+HTML;
+
             } elseif ($type === 'boolean') {
-                $input = "<x-form.checkbox name=\"{$name}\" label=\"{$label}\" :checked=\"old('{$name}', \${$meta['lower']}?->{$name} ?? 0) == 1\" />";
+
+                $input = <<<HTML
+<x-form.checkbox name="{$name}" label="{$label}" :checked="old('{$name}', {$modelVar}->{$name} ?? 0) == 1" />
+HTML;
+
             } else {
-                $input = "<x-form.text-input name=\"{$name}\" :value=\"{$valueExpr}\"{$required} placeholder=\"{$label}\" />";
+
+                $input = <<<HTML
+<x-form.text-input name="{$name}" :value="{$value}"{$required} placeholder="{$label}" />
+HTML;
             }
 
-            $outputHtml .= str_replace(
-                ['{{field}}', '{{label}}', '{{input}}'],
-                [$name, $label, $input],
-                $fieldStub
-            ) . "\n";
+            // ✅ FULL COLUMN WRAPPER (THIS WAS MISSING)
+            $outputHtml .= <<<HTML
+
+        {{-- {$label} Input --}}
+        <div class="col-lg-4 mb-3">
+            <x-form.input-label for="{$name}" value="{$label}" />
+            {$input}
+            <x-form.input-error :messages="\$errors->get('{$name}')" class="pt-3" />
+        </div>
+
+HTML;
         }
 
         return $outputHtml;
@@ -336,14 +334,19 @@ class GenerateModelsWithMigration extends Command
     protected function getLastMigrationFile(): ?string
     {
         $files = glob(database_path('migrations/*.php')) ?: [];
-        usort($files, static fn(string $a, string $b): int => filemtime($b) <=> filemtime($a));
+        usort($files, static fn (string $a, string $b): int => filemtime($b) <=> filemtime($a));
 
         return $files[0] ?? null;
     }
 
+    protected function migrationExistsForTable(string $table): bool
+    {
+        return glob(database_path("migrations/*_create_{$table}_table.php")) !== [];
+    }
+
     protected function ensureDirectoryExists(string $path): void
     {
-        if (!File::exists($path)) {
+        if (! File::exists($path)) {
             File::makeDirectory($path, 0755, true);
         }
     }
@@ -354,7 +357,7 @@ class GenerateModelsWithMigration extends Command
         $permissions = [];
 
         foreach ($actions as $action) {
-            $permissionName = strtolower($model) . '.' . $action;
+            $permissionName = strtolower($model).'.'.$action;
             $permission = Permission::firstOrCreate(['name' => $permissionName, 'group_name' => strtolower($model)]);
             $permissions[] = $permission;
         }
@@ -364,7 +367,7 @@ class GenerateModelsWithMigration extends Command
         if ($user && $user->roles) {
             foreach ($user->roles as $role) {
                 $role->givePermissionTo($permissions);
-                $this->info('Permissions assigned to role: ' . $role->name);
+                $this->info('Permissions assigned to role: '.$role->name);
             }
         } else {
             $this->warn('No authenticated user or user role found.');
@@ -378,23 +381,19 @@ class GenerateModelsWithMigration extends Command
         $path = base_path("{$this->apiControllerDir}/{$meta['studly']}ApiController.php");
         $stub = base_path("{$this->stubDir}/api-controller.stub");
 
-        if (File::exists($path) && !$this->option('force')) {
+        if (File::exists($path) && ! $this->option('force')) {
             $this->warn('API Controller exists, skipping');
 
             return;
         }
 
-        if (!File::exists($stub)) {
+        if (! File::exists($stub)) {
             $this->error("API Controller stub missing at: {$stub}");
 
             return;
         }
 
-        $content = str_replace(
-            ['{{ModelStudly}}', '{{ModelLower}}', '{{ModelPlural}}'],
-            [$meta['studly'], $meta['lower'], $meta['plural_snake']],
-            File::get($stub)
-        );
+        $content = $this->replaceStubPlaceholders(File::get($stub), $meta);
 
         $this->ensureDirectoryExists(dirname($path));
         File::put($path, $content);
@@ -407,12 +406,13 @@ class GenerateModelsWithMigration extends Command
 
         $webPath = base_path($this->webRoutesPath);
         $webController = "\\App\\Http\\Controllers\\Backend\\{$meta['studly']}Controller::class";
-        $webRouteString = "Route::resource('{$meta['route_resource']}', {$webController});";
+        $permissionPrefix = $meta['lower'];
+        $webRouteString = "Route::resource('{$meta['route_resource']}', {$webController})->middleware('permission:{$permissionPrefix}.index|{$permissionPrefix}.create|{$permissionPrefix}.edit');";
 
         if (File::exists($webPath)) {
             $webContent = File::get($webPath);
-            if (!str_contains($webContent, "{$meta['studly']}Controller")) {
-                File::append($webPath, "\n" . $webRouteString);
+            if (! str_contains($webContent, "{$meta['studly']}Controller")) {
+                File::append($webPath, "\n".$webRouteString);
                 $this->info('Web route added.');
                 $routesChanged = true;
             }
@@ -421,11 +421,11 @@ class GenerateModelsWithMigration extends Command
         $apiPath = base_path($this->apiRoutesPath);
         if (File::exists($apiPath)) {
             $apiController = "\\App\\Http\\Controllers\\Api\\{$meta['studly']}ApiController::class";
-            $apiRouteString = "Route::apiResource('{$meta['route_resource']}', {$apiController});";
+            $apiRouteString = "Route::middleware('throttle:api')->apiResource('{$meta['route_resource']}', {$apiController});";
 
             $apiContent = File::get($apiPath);
-            if (!str_contains($apiContent, "{$meta['studly']}ApiController")) {
-                File::append($apiPath, "\n" . $apiRouteString);
+            if (! str_contains($apiContent, "{$meta['studly']}ApiController")) {
+                File::append($apiPath, "\n".$apiRouteString);
                 $this->info('API route added.');
                 $routesChanged = true;
             }
@@ -436,5 +436,19 @@ class GenerateModelsWithMigration extends Command
             $this->callSilent('route:clear');
             $this->info('Routes synchronized successfully.');
         }
+    }
+
+    protected function replaceStubPlaceholders(string $content, array $meta, array $extra = []): string
+    {
+        $replacements = [
+            '{{ModelStudly}}' => $meta['studly'],
+            '{{ModelLower}}' => $meta['lower'],
+            '{{ModelPlural}}' => $meta['plural_snake'],
+            '{{RouteResource}}' => $meta['route_resource'],
+            '{{route_name}}' => $meta['route_resource'],
+            ...$extra,
+        ];
+
+        return str_replace(array_keys($replacements), array_values($replacements), $content);
     }
 }

@@ -3,35 +3,73 @@
 namespace App\Http\Controllers;
 
 use App\DataTables\UsersDataTable;
-use App\Models\ImagePresets;
-use App\Models\SiteSetting;
+use App\Http\Requests\Backend\StoreAdminRequest;
+use App\Http\Requests\Backend\UpdateAdminRequest;
 use App\Models\User;
+use App\Services\ImagePresetService;
+use App\Services\SettingsService;
 use App\Traits\ImageGenTrait;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
 
 class AdminController extends Controller
 {
-    public $path = 'upload/user/thumbnail/';
-
-    public $image_preset;
-
-    public $image_preset_main;
-
     use ImageGenTrait;
 
-    public function __construct()
+    public string $path = 'upload/user/thumbnail/';
+
+    public function __construct(
+        private readonly ImagePresetService $imagePresetService,
+        private readonly SettingsService $settingsService,
+    ) {}
+
+    protected function imageSizes()
     {
-        $this->image_preset = ImagePresets::whereIn('id', [3, 4])->get();
-        $this->image_preset_main = ImagePresets::find(14);
+        return $this->imagePresetService->sizes([3, 4]);
+    }
+
+    protected function mainImagePreset()
+    {
+        return $this->imagePresetService->main(14);
+    }
+
+    protected function storeImage(?UploadedFile $image, ?string $currentImage = null): string
+    {
+        if (! $image) {
+            return $currentImage ?? '';
+        }
+
+        $mainImagePreset = $this->mainImagePreset();
+        $imageSizes = $this->imageSizes();
+
+        if (! $mainImagePreset) {
+            return $currentImage ?? '';
+        }
+
+        if ($currentImage) {
+            $this->imageRemove($currentImage, $imageSizes);
+        }
+
+        return $this->imageGenrator($image, $mainImagePreset, $imageSizes, $this->path);
+    }
+
+    protected function resolveLegacyRole(?Role $role): string
+    {
+        return match (Str::lower($role?->name ?? '')) {
+            'superadmin', 'admin' => 'admin',
+            'hr' => 'hr',
+            default => 'employee',
+        };
     }
 
     public function AdminDashboard()
     {
-        $template = SiteSetting::find(1);
+        $template = $this->settingsService->site();
 
         return view('admin.index', compact('template'));
     }
@@ -46,7 +84,6 @@ class AdminController extends Controller
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();
-
         $request->session()->regenerateToken();
 
         $notification = [
@@ -62,43 +99,32 @@ class AdminController extends Controller
         return $dataTable->render('backend.other.admin.all_admin');
     }
 
-    // End Method
     public function AddAdmin()
     {
-
-        $roles = Role::pluck('name', 'id');
+        $roles = Role::query()->orderBy('name')->pluck('name', 'id');
 
         return view('backend.other.admin.add_admin', compact('roles'));
-    } // End Method
+    }
 
-    public function StoreAdmin(Request $request)
+    public function StoreAdmin(StoreAdminRequest $request)
     {
+        $validated = $request->validated();
+        $role = isset($validated['roles']) ? Role::query()->find($validated['roles']) : null;
 
-        if ($request->roles == 4) {
-            $role = 'user';
-        } else {
-            $role = 'admin';
-        }
-        if ($request->file('image') != null) {
-            $image = $request->file('image');
-            $save_url = $this->imageGenrator($image, $this->image_preset_main, $this->image_preset, $this->path);
-        } else {
-            $save_url = '';
-        }
-        $user = new User;
-        $user->username = $request->username;
-        $user->name = $request->name;
-        $user->email = $request->email;
-        $user->photo = $save_url;
-        $user->phone = $request->phone;
-        $user->about = $request->about;
-        $user->password = Hash::make($request->password);
-        $user->role = $role;
-        $user->status = 0;
-        $user->save();
+        $user = User::query()->create([
+            'username' => $validated['username'] ?? null,
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'photo' => $this->storeImage($request->file('image')),
+            'phone' => $validated['phone'] ?? null,
+            'about' => $validated['about'] ?? null,
+            'password' => Hash::make($validated['password']),
+            'role' => $this->resolveLegacyRole($role),
+            'status' => 0,
+        ]);
 
-        if ($request->roles) {
-            $user->assignRole($request->roles);
+        if ($role) {
+            $user->syncRoles([$role->name]);
         }
 
         $notification = [
@@ -109,61 +135,50 @@ class AdminController extends Controller
         return redirect()->route('all.admin')->with($notification);
     }
 
-    // End Method
     public function EditAdmin($id)
     {
-
-        $user = User::findOrFail($id);
-        $roles = Role::pluck('name', 'id');
+        $user = User::query()->findOrFail($id);
+        $roles = Role::query()->orderBy('name')->pluck('name', 'id');
 
         return view('backend.other.admin.edit_admin', compact('user', 'roles'));
-    } // End Method
+    }
 
-    public function UpdateAdmin(Request $request, $id)
+    public function StatusAdmin(Request $request)
     {
-        $role = 'user';
-        if ($request->roles == 4) {
-            $role = 'user';
-        } else {
-            $role = 'admin';
+        $user = User::query()->findOrFail($request->integer('id'));
+        $user->update([
+            'status' => $user->status == 1 ? 0 : 1,
+        ]);
+
+        return back();
+    }
+
+    public function UpdateAdmin(UpdateAdminRequest $request, $id)
+    {
+        $user = User::query()->findOrFail($id);
+        $validated = $request->validated();
+        $role = isset($validated['roles']) ? Role::query()->find($validated['roles']) : null;
+
+        $user->fill([
+            'username' => $validated['username'] ?? null,
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'phone' => $validated['phone'] ?? null,
+            'about' => $validated['about'] ?? null,
+            'top' => (int) ($validated['top'] ?? 0),
+            'role' => $this->resolveLegacyRole($role),
+            'status' => 0,
+            'photo' => $this->storeImage($request->file('image'), $user->photo),
+        ]);
+
+        if (! empty($validated['password'])) {
+            $user->password = Hash::make($validated['password']);
         }
 
-        $user = User::findOrFail($id);
-        if ($request->file('image') != null) {
-            if (file_exists($user->photo)) {
-                $img = explode('.', $user->photo);
-                $small_img = $img[0].'_'.$this->image_preset[0]->name.'.'.$img[1];
-                unlink($small_img);
-                unlink($user->photo);
-            }
-            $image = $request->file('image');
-            $save_url = $this->imageGenrator($image, $this->image_preset_main, $this->image_preset, $this->path);
-        } else {
-            if ($user->photo != '') {
-                $save_url = $user->photo;
-            } else {
-                $save_url = '';
-            }
-        }
-        $user->username = $request->username;
-        $user->name = $request->name;
-        $user->email = $request->email;
-        $user->phone = $request->phone;
-        $user->photo = $save_url;
-        $user->about = $request->about;
-        if (! empty($request->password)) {
-            $user->password = Hash::make($request->password);
-        }
-        $user->top = ($request->top == null) ? 0 : 1;
-        $user->role = $role;
-        $user->status = 0;
         $user->save();
 
         if ($user->id != 1) {
-            $user->roles()->detach();
-            if ($request->roles) {
-                $user->assignRole($request->roles);
-            }
+            $user->syncRoles($role ? [$role->name] : []);
             $notification = [
                 'message' => 'Admin User Updated Successfully',
                 'alert-type' => 'success',
@@ -173,19 +188,15 @@ class AdminController extends Controller
                 'message' => 'You can not change superadmin role',
                 'alert-type' => 'warning',
             ];
-
         }
 
         return redirect()->route('all.admin')->with($notification);
-    } // End Method
+    }
 
     public function DeleteAdmin(Request $request)
     {
-
-        $user = User::findOrFail($request->id);
-        if (! is_null($user)) {
-            $user->delete();
-        }
+        $user = User::query()->findOrFail($request->integer('id'));
+        $user->delete();
 
         $notification = [
             'message' => 'Staff Deleted Successfully',

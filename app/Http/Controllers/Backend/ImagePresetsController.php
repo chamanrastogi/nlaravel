@@ -4,13 +4,17 @@ namespace App\Http\Controllers\Backend;
 
 use App\DataTables\ImagePresetsDataTable;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Backend\StoreImagePresetRequest;
+use App\Http\Requests\Backend\UpdateImagePresetRequest;
 use App\Models\ImagePresets;
+use App\Services\ImagePresetService;
 use App\Traits\CommonTrait;
-use Illuminate\Http\Request;
 
 class ImagePresetsController extends Controller
 {
     use CommonTrait;
+
+    public function __construct(private readonly ImagePresetService $imagePresetService) {}
 
     /**
      * Display a listing of the resource.
@@ -31,20 +35,15 @@ class ImagePresetsController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(StoreImagePresetRequest $request)
     {
-        $validated = $request->validate([
-            'name' => 'required|unique:image_presets|max:200',
-            'width' => 'required',
-            'height' => 'required',
-        ]);
-
-        ImagePresets::insert([
-            'name' => $request->name,
-            'width' => $request->width,
-            'height' => $request->height,
+        ImagePresets::query()->create([
+            ...$request->validated(),
             'status' => 1,
         ]);
+
+        $this->imagePresetService->forget();
+
         $notification = [
             'message' => 'Image Preset Added Successfully',
             'alert-type' => 'success',
@@ -74,20 +73,11 @@ class ImagePresetsController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, ImagePresets $imagePreset)
+    public function update(UpdateImagePresetRequest $request, ImagePresets $imagePreset)
     {
-        // dd($request);
-        $validated = $request->validate([
-            'name' => 'required|max:200|unique:image_presets,name,'.$imagePreset->id.',id',
-            'width' => 'required',
-            'height' => 'required',
-        ]);
+        $imagePreset->update($request->validated());
+        $this->imagePresetService->forget();
 
-        $imagePreset->update([
-            'name' => $request->name,
-            'width' => $request->width,
-            'height' => $request->height,
-        ]);
         $notification = [
             'message' => 'Image Preset Updated Successfully',
             'alert-type' => 'success',

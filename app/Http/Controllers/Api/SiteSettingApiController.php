@@ -1,85 +1,65 @@
 <?php
+
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\StoreSiteSettingRequest;
+use App\Http\Requests\Api\UpdateSiteSettingRequest;
+use App\Http\Resources\SiteSettingResource;
 use App\Models\SiteSetting;
-use Illuminate\Http\Request;
-use Illuminate\Http\Response;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class SiteSettingApiController extends Controller
 {
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(): AnonymousResourceCollection
     {
-        $site_settings = SiteSetting::find(1);
-
-        return response()->json([
-            'success' => true,
-            'data' => $site_settings
-        ], Response::HTTP_OK);
+        return SiteSettingResource::collection(
+            SiteSetting::query()->latest('id')->paginate(10)
+        );
     }
 
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(StoreSiteSettingRequest $request): SiteSettingResource
     {
-        $validated = $request->validate([
-            // Add your validation rules here based on generator config
-            'name' => 'required|string|max:255',
-        ]);
+        $item = SiteSetting::query()->create($request->validated());
 
-        $item = SiteSetting::create($request->all());
-
-        return response()->json([
-            'success' => true,
-            'message' => 'SiteSetting created successfully',
-            'data' => $item
-        ], Response::HTTP_CREATED);
+        return new SiteSettingResource($item);
     }
 
     /**
      * Display the specified resource.
      */
-    public function show($id)
+    public function show(SiteSetting $siteSetting): SiteSettingResource
     {
-        $item = SiteSetting::find($id);
-
-        if (!$item) {
-            return response()->json(['success' => false, 'message' => 'Not found'], 404);
-        }
-
-        return response()->json(['success' => true, 'data' => $item]);
+        return new SiteSettingResource($siteSetting);
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, $id)
+    public function update(UpdateSiteSettingRequest $request, SiteSetting $siteSetting): SiteSettingResource
     {
-        $item = SiteSetting::findOrFail($id);
-        $item->update($request->all());
+        $siteSetting->update($request->validated());
 
-        return response()->json([
-            'success' => true,
-            'message' => 'SiteSetting updated successfully',
-            'data' => $item
-        ]);
+        return new SiteSettingResource($siteSetting->refresh());
     }
 
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy($id)
+    public function destroy(SiteSetting $siteSetting): JsonResponse
     {
-        $item = SiteSetting::findOrFail($id);
-        $item->delete();
+        $siteSetting->delete();
 
         return response()->json([
             'success' => true,
-            'message' => 'SiteSetting deleted successfully'
+            'message' => 'SiteSetting deleted successfully',
         ]);
     }
 }

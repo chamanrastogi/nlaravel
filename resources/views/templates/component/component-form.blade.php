@@ -1,7 +1,12 @@
-<x-form.form :route="$isEdit ? route('{{ route_name }}.update', ${{ ModelLower }}->id) : route('{{ route_name }}.store')" :isEdit="$isEdit" files="true">
+<x-form.form
+    :route="$isEdit ? route('{{ route_name }}.update', ${{ ModelLower }}->id) : route('{{ route_name }}.store')"
+    :method="$isEdit ? 'PUT' : 'POST'"
+    :isEdit="$isEdit"
+    :files="true"
+>
 
     <div class="row">
-        {{ generatedFields }}
+        {{generatedFields}}
     </div>
 
     {{-- Submit Button --}}

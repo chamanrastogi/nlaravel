@@ -12,7 +12,6 @@ use App\Http\Controllers\Backend\RoleController;
 use App\Http\Controllers\Backend\SettingController;
 use App\Http\Controllers\Backend\UserRoleController;
 use App\Http\Controllers\UserController;
-use App\Http\Middleware\RedirectIfAuthenticated;
 use Illuminate\Support\Facades\Route;
 
 // Admin Group Middleware
@@ -31,23 +30,23 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
     });
 
     // Image Preset All Routes
-    Route::resource('image_preset', ImagePresetsController::class)->middleware('can:image_preset.index, image_preset.create, image_preset.update');
-    Route::post('/image_preset/status', [ImagePresetsController::class, 'StatusUpdate'])->middleware('can:image_preset.status')->name('image_preset.status');
-    Route::post('/image_preset/delete', [ImagePresetsController::class, 'Delete'])->middleware('can:image_preset.delete')->name('image_preset.delete');
+    Route::resource('image_preset', ImagePresetsController::class)->middleware('permission:image_preset.index|image_preset.create|image_preset.edit');
+    Route::post('/image_preset/status', [ImagePresetsController::class, 'StatusUpdate'])->middleware('permission:image_preset.status')->name('image_preset.status');
+    Route::post('/image_preset/delete', [ImagePresetsController::class, 'Delete'])->middleware('permission:image_preset.delete')->name('image_preset.delete');
 
     // SMTP and Site Setting  All Route
     Route::controller(SettingController::class)->group(function () {
-        Route::get('/site/setting', 'SiteSetting')->middleware('can:site.setting')->name('site.setting');
-        Route::patch('/update/site/setting/{id}', 'UpdateSiteSetting')->name('update.site.setting');
-        Route::get('/smtp/setting', 'SmtpSetting')->middleware('can:smtp.setting')->name('smtp.setting');
-        Route::patch('/update/smpt/setting/{id}', 'UpdateSmtpSetting')->name('update.smpt.setting');
+        Route::get('/site/setting', 'SiteSetting')->middleware('permission:site.setting')->name('site.setting');
+        Route::patch('/update/site/setting/{id}', 'UpdateSiteSetting')->middleware('permission:site.setting')->name('update.site.setting');
+        Route::get('/smtp/setting', 'SmtpSetting')->middleware('permission:smtp.setting')->name('smtp.setting');
+        Route::patch('/update/smpt/setting/{id}', 'UpdateSmtpSetting')->middleware('permission:smtp.setting')->name('update.smpt.setting');
     });
     // Permission All Route
-    Route::resource('permission', RoleController::class)->middleware('can:permission.index, permission.create, permission.update');
-    Route::post('/permission/delete', [RoleController::class, 'Delete'])->middleware('permission.delete')->name('permission.delete');
+    Route::resource('permission', RoleController::class)->middleware('permission:permission.index|permission.create|permission.edit');
+    Route::post('/permission/delete', [RoleController::class, 'Delete'])->middleware('permission:permission.delete')->name('permission.delete');
 
-    Route::resource('roles', UserRoleController::class)->middleware('can:role.index, role.create, role.update');
-    Route::post('/roles/delete', [UserRoleController::class, 'Delete'])->middleware('can:role.delete')->name('roles.delete');
+    Route::resource('roles', UserRoleController::class)->middleware('permission:role.index|role.create|role.edit');
+    Route::post('/roles/delete', [UserRoleController::class, 'Delete'])->middleware('permission:role.delete')->name('roles.delete');
 
     Route::controller(RoleController::class)->group(function () {
         Route::get('/import/permission', 'ImportPermission')->name('import.permission');

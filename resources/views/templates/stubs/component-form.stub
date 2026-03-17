@@ -4,9 +4,12 @@
     :route="$isEdit ? route('{{route_name}}.update', ${{ModelLower}}) : route('{{route_name}}.store')"
     :method="$isEdit ? 'PUT' : 'POST'"
     :isEdit="$isEdit"
+    :files="true"
 >
     {{-- Auto-generated form fields --}}
-    {!! $generatedFields !!}
+    <div class="row">
+        {{generatedFields}}
+    </div>
 
     <x-form.button type="submit">
         {{ $isEdit ? 'Update {{ModelStudly}}' : 'Create {{ModelStudly}}' }}

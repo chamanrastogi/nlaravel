@@ -2,32 +2,57 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\ImagePresets;
+use App\Http\Requests\Backend\StoreUserRequest;
+use App\Http\Requests\Backend\UpdateUserRequest;
 use App\Models\User;
+use App\Services\ImagePresetService;
 use App\Traits\ImageGenTrait;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
 
 class UserController extends Controller
 {
-    public $path = 'upload/user_images/';
-
-    public $path_user = 'upload/user_images/';
-
-    public $image_preset;
-
-    public $image_preset_main;
-
     use ImageGenTrait;
 
-    public function __construct()
+    public string $path = 'upload/user_images/';
+
+    public string $path_user = 'upload/user_images/';
+
+    public function __construct(private readonly ImagePresetService $imagePresetService) {}
+
+    protected function imageSizes()
     {
-        $this->image_preset = ImagePresets::whereIn('id', [2])->get();
-        $this->image_preset_main = ImagePresets::find(3);
+        return $this->imagePresetService->sizes([2]);
+    }
+
+    protected function mainImagePreset()
+    {
+        return $this->imagePresetService->main(3);
+    }
+
+    protected function storeImage(?UploadedFile $image, ?string $currentImage = null, ?string $path = null): string
+    {
+        if (! $image) {
+            return $currentImage ?? '';
+        }
+
+        $mainImagePreset = $this->mainImagePreset();
+        $imageSizes = $this->imageSizes();
+
+        if (! $mainImagePreset) {
+            return $currentImage ?? '';
+        }
+
+        if ($currentImage) {
+            $this->imageRemove($currentImage, $imageSizes);
+        }
+
+        return $this->imageGenrator($image, $mainImagePreset, $imageSizes, $path ?? $this->path);
     }
 
     public function Index()
@@ -37,29 +62,37 @@ class UserController extends Controller
 
     public function UserProfile()
     {
-        $id = Auth::user()->id;
-        $profileData = User::find($id);
+        $profileData = User::query()->findOrFail(Auth::id());
 
         return view('frontend.dashboard_edit_profile', compact('profileData'));
     }
 
     public function UserProfileStore(Request $request)
     {
-        $id = Auth::user()->id;
-        $data = User::find($id);
-        $data->username = $request->username;
-        $data->name = $request->name;
-        $data->email = $request->email;
-        $data->phone = $request->phone;
-        $data->about = $request->about;
+        $validated = $request->validate([
+            'username' => ['nullable', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:20'],
+            'about' => ['nullable', 'string'],
+            'photo' => ['nullable', 'image', 'mimes:jpeg,jpg,png', 'max:2048'],
+        ]);
 
-        if ($image = $request->file('photo')) {
+        $data = User::query()->findOrFail(Auth::id());
+        $data->fill([
+            'username' => $validated['username'] ?? null,
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'phone' => $validated['phone'] ?? null,
+            'about' => $validated['about'] ?? null,
+        ]);
 
-            $save_url = $this->imageGenrator($image, $this->image_preset_main, $this->image_preset, $this->path);
-            $this->imageRemove(Auth::user()->photo, $this->image_preset);
-            $data->photo = $save_url;
+        if ($request->hasFile('photo')) {
+            $data->photo = $this->storeImage($request->file('photo'), $data->photo, $this->path);
         }
+
         $data->save();
+
         $notification = [
             'message' => 'User Profile Updated Successfully',
             'alert-type' => 'success',
@@ -70,34 +103,27 @@ class UserController extends Controller
 
     public function UserChangePassword()
     {
-        $id = Auth::user()->id;
-        $profileData = User::find($id);
+        $profileData = User::query()->findOrFail(Auth::id());
 
         return view('frontend.dashboard_change_profile_password', compact('profileData'));
     }
 
     public function UserPasswordUpdate(Request $request)
     {
-        $request->validate([
-            'old_password' => 'required',
-            'new_password' => 'required|confirmed',
-
+        $validated = $request->validate([
+            'old_password' => ['required', 'current_password'],
+            'new_password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
-        if (Hash::check($request->old_password, Auth::user()->password)) {
-            $id = Auth::user()->id;
-            $data = User::find($id);
-            $data->password = Hash::make($request->new_password);
-            $pp = $data->save();
-            $notification = [
-                'message' => 'User Password Updated Successfully',
-                'alert-type' => 'success',
-            ];
-        } else {
-            $notification = [
-                'message' => 'Old Password does not Matched',
-                'alert-type' => 'error',
-            ];
-        }
+
+        $user = User::query()->findOrFail(Auth::id());
+        $user->update([
+            'password' => Hash::make($validated['new_password']),
+        ]);
+
+        $notification = [
+            'message' => 'User Password Updated Successfully',
+            'alert-type' => 'success',
+        ];
 
         return back()->with($notification);
     }
@@ -107,8 +133,8 @@ class UserController extends Controller
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();
-
         $request->session()->regenerateToken();
+
         $notification = [
             'message' => 'User Logout Successfully',
             'alert-type' => 'success',
@@ -119,15 +145,26 @@ class UserController extends Controller
 
     public function AllUsers()
     {
-        $users = User::where('role', 'user')->get();
+        $users = User::query()->whereIn('role', ['employee', 'hr'])->get();
 
         return view('backend.users.all_user', compact('users'));
     }
 
+    public function UserStatusUpdate(Request $request)
+    {
+        $user = User::query()->findOrFail($request->integer('id'));
+        $user->update([
+            'status' => $user->status == 1 ? 0 : 1,
+        ]);
+
+        return back();
+    }
+
     public function UserDelete($id)
     {
-        $user = User::find($id);
+        $user = User::query()->findOrFail($id);
         $user->delete();
+
         $notification = [
             'message' => 'User Deleted Successfully',
             'alert-type' => 'success',
@@ -141,26 +178,20 @@ class UserController extends Controller
         return view('backend.users.add_user');
     }
 
-    public function UserStore(Request $request)
+    public function UserStore(StoreUserRequest $request)
     {
-        $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:'.User::class],
-            'password' => ['required', Rules\Password::defaults()],
-        ]);
+        $validated = $request->validated();
 
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'phone' => $request->phone,
-            'about' => $request->about,
-            'top' => $request->top,
-            'password' => Hash::make($request->password),
-            'role' => 'user',
-            'status' => '1',
+        $user = User::query()->create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'phone' => $validated['phone'] ?? null,
+            'about' => $validated['about'] ?? null,
+            'top' => (int) ($validated['top'] ?? 0),
+            'password' => Hash::make($validated['password']),
+            'role' => 'employee',
+            'status' => 1,
         ]);
-
-        Auth::login($user);
 
         event(new Registered($user));
 
@@ -174,43 +205,38 @@ class UserController extends Controller
 
     public function UserEdit($id)
     {
-        $user = User::find($id);
+        $user = User::query()->findOrFail($id);
 
         return view('backend.users.edit_user', compact('user'));
     }
 
-    public function UserUpdate(Request $request)
+    public function UserUpdate(UpdateUserRequest $request)
     {
-        $agent = User::find($request->agent_id);
-        $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255'],
+        $agent = User::query()->findOrFail($request->integer('agent_id'));
+        $validated = $request->validated();
+
+        $agent->fill([
+            'name' => $validated['name'],
+            'username' => $validated['username'] ?? null,
+            'email' => $validated['email'],
+            'phone' => $validated['phone'] ?? null,
+            'about' => $validated['about'] ?? null,
+            'top' => 0,
+            'photo' => $this->storeImage($request->file('photo'), $agent->photo, $this->path_user),
+            'status' => (int) ($validated['status'] ?? $agent->status),
         ]);
-        if ($image = $request->file('photo')) {
-            // dd($request->file('photo'));
-            $this->imageRemove($agent->photo, $this->image_preset);
-            $save_url = $this->imageGenrator($image, $this->image_preset_main, $this->image_preset, $this->path_user);
-        } else {
-            $save_url = $agent->photo;
+
+        if (! empty($validated['password'])) {
+            $agent->password = Hash::make($validated['password']);
         }
 
-        $agent->update([
-            'name' => $request->name,
-            'username' => $request->username,
-            'email' => $request->email,
-            'phone' => $request->phone,
-            'about' => $request->about,
-            'top' => 0,
-            'password' => (empty($request->password)) ? $agent->password : Hash::make($request->password),
-            'photo' => $save_url,
-            'status' => $request->status,
-        ]);
+        $agent->save();
 
         $notification = [
             'message' => 'User Updated Successfully',
             'alert-type' => 'success',
         ];
 
-        return redirect()->route('admin.user_edit', $request->user_id)->with($notification);
+        return redirect()->route('admin.user_edit', $agent->id)->with($notification);
     }
 }

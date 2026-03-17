@@ -23,9 +23,10 @@ class UsersDataTable extends DataTable
             // STATUS BADGE (boolean: 0/1)
 
             ->addColumn('image', function (User $user) {
-                $img = ! empty($user->photo) || file_exists(asset($user->photo)) ? asset($user->photo) : url('upload/no_image.jpg');
+                $hasImage = ! empty($user->photo) && file_exists(public_path($user->photo));
+                $img = $hasImage ? asset($user->photo) : url('upload/no_image.jpg');
 
-                return '<img class="wd-100 rounded-circle"
+                return '<img loading="lazy" class="wd-100 rounded-circle"
                                                     src="'.$img.'"
                                                     alt="profile">';
             })
@@ -98,7 +99,9 @@ class UsersDataTable extends DataTable
      */
     public function query(User $model): QueryBuilder
     {
-        return $model->newQuery();
+        return $model->newQuery()
+            ->select(['id', 'name', 'email', 'photo', 'role', 'status'])
+            ->where('role', 'admin');
     }
 
     /**

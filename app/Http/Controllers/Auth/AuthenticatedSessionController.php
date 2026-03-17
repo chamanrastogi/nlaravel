@@ -29,12 +29,12 @@ class AuthenticatedSessionController extends Controller
     public function store(LoginRequest $request): RedirectResponse
     {
 
-        $request->authenticate();               // First, login the user
-        $request->session()->regenerate();       // Regenerate session to prevent fixation
+        $request->authenticate();
+        $request->session()->regenerate();
 
         $user = $request->user();                // Now the user exists ✅
 
-        $url = $user->role === 'admin' ? static::ADMIN : static::HOME;
+        $url = $user->hasRole('SuperAdmin') || $user->role === 'admin' ? static::ADMIN : static::HOME;
 
         $notification = [
             'message' => 'Login Successfully',

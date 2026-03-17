@@ -1,16 +1,16 @@
-@props(['route', 'method' => 'POST', 'isEdit' => false, 'enctype' => 'multipart/form-data'])
+@props(['route', 'method' => 'POST', 'isEdit' => false, 'files' => false, 'enctype' => null])
 
-<form action="{{ $route }}" method="POST" enctype="{{ $enctype }}" class="forms-sample needs-validation"
+@php
+    $resolvedMethod = strtoupper($method ?: ($isEdit ? 'PUT' : 'POST'));
+    $resolvedEnctype = $enctype ?? ($files ? 'multipart/form-data' : 'application/x-www-form-urlencoded');
+@endphp
+
+<form action="{{ $route }}" method="POST" enctype="{{ $resolvedEnctype }}" class="forms-sample needs-validation"
     novalidate>
     @csrf
 
-    @if (in_array(strtoupper($method), ['PUT', 'PATCH', 'DELETE']))
-        @method($method)
-    @endif
-
-    @if ($isEdit)
-        
-        @method('PUT')
+    @if (in_array($resolvedMethod, ['PUT', 'PATCH', 'DELETE']))
+        @method($resolvedMethod)
     @endif
 
 

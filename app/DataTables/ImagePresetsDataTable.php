@@ -20,15 +20,13 @@ class ImagePresetsDataTable extends DataTable
     {
         return (new EloquentDataTable($query))
             ->setRowClass(function ($row) {
-                return 'country-'.$row->id;
+                return 'imagepresets-'.$row->id;
             })
             ->addColumn('code', function ($row) {
                 $name = Str::headline($row->name);
 
                 return $name;
             })
-            ->addColumn('action', 'imagepresets.action')
-
             ->addColumn('status', function ($row) {
                 $name = 'imagepresets';
                 $badge = $row->status == 1 ? 'danger' : 'success';
@@ -71,7 +69,7 @@ class ImagePresetsDataTable extends DataTable
      */
     public function query(ImagePresets $model): QueryBuilder
     {
-        return $model->newQuery();
+        return $model->newQuery()->select(['id', 'name', 'width', 'height', 'status']);
     }
 
     /**
@@ -80,7 +78,7 @@ class ImagePresetsDataTable extends DataTable
     public function html()
     {
         return $this->builder()
-            ->setTableId('proxytype-table')
+            ->setTableId('image-presets-table')
             ->columns($this->getColumns())
             ->minifiedAjax()
             ->orderBy(0, 'asc')

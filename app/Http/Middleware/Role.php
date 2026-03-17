@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 class Role
@@ -15,13 +16,22 @@ class Role
      */
     public function handle(Request $request, Closure $next, string $role): Response
     {
-
-        // Check if the user is authenticated and has the specified role
-        if ($request->user()->role !== $role) {
-            return redirect('admin.dashboard');
+        $user = $request->user();
+        if (! $user) {
+            abort(403);
         }
 
-        // If the user has the role, proceed with the request
+        $requestedRole = Str::lower($role);
+        $legacyRole = Str::lower((string) $user->role);
+        $roleNames = $user->getRoleNames()->map(static fn (string $name): string => Str::lower($name));
+
+        $matchesSpatieRole = $roleNames->contains($requestedRole)
+            || ($requestedRole === 'admin' && $roleNames->contains('superadmin'));
+
+        if (! $matchesSpatieRole && $legacyRole !== $requestedRole) {
+            return redirect()->route('home');
+        }
+
         return $next($request);
     }
 }

@@ -2,10 +2,11 @@
 
 namespace App\Providers;
 
-use App\Models\SiteSetting;
-use App\Models\SmtpSetting;
+use App\Services\SettingsService;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -21,38 +22,32 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Bootstrap any application services.
      */
-    public function boot(): void
+    public function boot(SettingsService $settingsService): void
     {
+        RateLimiter::for('api', function (Request $request): Limit {
+            return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
+        });
+
         Paginator::defaultView('components.pagination.default');
+        Paginator::defaultSimpleView('components.pagination.simple-default');
 
-        Paginator::defaultSimpleView('components.pagination.simple');
-        if (Schema::hasTable('site_settings')) {
-            $site_settings = SiteSetting::first();
-            if ($site_settings) {
-                $data = $site_settings->app_name;
+        $siteSetting = $settingsService->site();
+        if ($siteSetting?->app_name) {
+            config(['app.name' => $siteSetting->app_name]);
+        }
 
-                Config(['app.name' => $data]);
-            }
-        } // End If
-        if (Schema::hasTable('smtp_settings')) {
-
-            $smtpsetting = SmtpSetting::first();
-            if ($smtpsetting) {
-                $data = [
-
-                    'driver' => $smtpsetting->mailer,
-                    'host' => $smtpsetting->host,
-                    'port' => $smtpsetting->port,
-                    'username' => $smtpsetting->username,
-                    'password' => $smtpsetting->password,
-                    'encryption' => $smtpsetting->encryption,
-                    'from' => [
-                        'address' => $smtpsetting->from_address,
-                        'name' => $smtpsetting->from_name,
-                    ],
-                ];
-                config(['app.mail' => $data]);
-            }
-        } // End If
+        $smtpSetting = $settingsService->smtp();
+        if ($smtpSetting) {
+            config([
+                'mail.default' => $smtpSetting->mailer ?: config('mail.default'),
+                'mail.mailers.smtp.host' => $smtpSetting->host,
+                'mail.mailers.smtp.port' => (int) $smtpSetting->port,
+                'mail.mailers.smtp.username' => $smtpSetting->username,
+                'mail.mailers.smtp.password' => $smtpSetting->password,
+                'mail.mailers.smtp.encryption' => $smtpSetting->encryption,
+                'mail.from.address' => $smtpSetting->from_address,
+                'mail.from.name' => $smtpSetting->from_name,
+            ]);
+        }
     }
 }

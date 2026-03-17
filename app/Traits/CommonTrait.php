@@ -2,17 +2,28 @@
 
 namespace App\Traits;
 
+use App\Models\ImagePresets;
+use App\Models\User;
 use Exception;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 trait CommonTrait
 {
+    protected function resolveModelClass(string $table): string
+    {
+        $modelMap = [
+            'users' => User::class,
+            'imagepresets' => ImagePresets::class,
+            'image_presets' => ImagePresets::class,
+        ];
+
+        return $modelMap[$table] ?? abort(404);
+    }
+
     public function StatusUpdate(Request $request)
     {
-        $modelName = Str::studly(Str::singular($request->table));
-        $modelClass = 'App\\Models\\'.(($modelName));
+        $modelClass = $this->resolveModelClass((string) $request->string('table'));
         $table = $modelClass::find($request->id);
         $table->update([
             'status' => ($table->status == 1) ? 0 : 1,
@@ -23,8 +34,7 @@ trait CommonTrait
 
     public function delete(Request $request)
     {
-        $modelName = Str::studly(Str::singular($request->table));
-        $modelClass = 'App\\Models\\'.(($modelName));
+        $modelClass = $this->resolveModelClass((string) $request->string('table'));
         if (is_array($request->id)) {
             $table = $modelClass::whereIn('id', $request->id);
         } else {

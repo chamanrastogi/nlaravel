@@ -7,4 +7,4 @@ Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth:sanctum');
 
-Route::apiResource('site_settings', \App\Http\Controllers\Api\SiteSettingApiController::class);
+Route::middleware('throttle:api')->apiResource('site_settings', \App\Http\Controllers\Api\SiteSettingApiController::class);
