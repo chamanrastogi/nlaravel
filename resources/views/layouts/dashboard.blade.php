@@ -59,6 +59,7 @@
     <link href="{{ asset('backend/assets/src/plugins/src/font-icons/fontawesome/css/fontawesome.css') }}"
         rel="stylesheet" type="text/css">
     <!-- Scripts -->
+    @yield('style')
     @vite(['resources/js/app.js'])
 </head>
 
@@ -168,7 +169,7 @@
     <script src="{{ asset('backend/assets/src/plugins/src/table/datatable/button-ext/buttons.print.min.js') }}"></script>
     <script src="{{ asset('backend/assets/src/plugins/src/table/datatable/custom_miscellaneous.js') }}"></script>
 
-@yield('script') 
+@yield('script')
     <!-- END PAGE LEVEL SCRIPTS -->
 
 </body>

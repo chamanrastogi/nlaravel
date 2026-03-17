@@ -6,14 +6,25 @@
     class="forms-sample needs-validation"
     novalidate="novalidate">
 
-{{-- Role Name Input --}}
-<div class="col-sm-12 mb-3">
-<x-form.input-label for="name" value="Role Name" />
-<x-form.text-input name="name" :value="$roles->name ?? null" placeholder="Role Name" />
-<x-form.input-error :messages="$errors->get('name')" class="pt-3" />
-</div>
+    <div class="row g-3 align-items-stretch">
+        <div class="col-lg-8">
+            <div class="mb-3">
+                <x-form.input-label for="name" value="Role Name" />
+                <x-form.text-input name="name" :value="$roles->name ?? null" placeholder="Enter a clear role name" />
+                <div class="form-text">Use a simple name such as Manager, HR, or SuperAdmin so access is easy to understand.</div>
+                <x-form.input-error :messages="$errors->get('name')" class="pt-3" />
+            </div>
+        </div>
 
-{{-- Submit Button --}}
-<x-form.button>{{ $isEdit ? 'Update' : 'Submit' }}</x-form.button>
+        <div class="col-lg-4">
+            <div class="border rounded-3 p-3 bg-light-subtle h-100">
+                <h6 class="fw-bold mb-2">{{ $isEdit ? 'Updating Existing Role' : 'Creating New Role' }}</h6>
+                <p class="text-muted mb-0">
+                    {{ $isEdit ? 'Rename the role here, then update grouped permissions from the role-permission setup page.' : 'Create the role first, then assign grouped permissions from the role-permission setup page.' }}
+                </p>
+            </div>
+        </div>
+    </div>
 
+    <x-form.button>{{ $isEdit ? 'Update' : 'Submit' }}</x-form.button>
 </x-form.form>

@@ -4,6 +4,9 @@ namespace App\Http\Controllers\Backend;
 
 use App\DataTables\RoleDataTable;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Backend\StoreRoleRequest;
+use App\Http\Requests\Backend\UpdateRoleRequest;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Spatie\Permission\Models\Role;
 
@@ -28,11 +31,9 @@ class UserRoleController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request)
+    public function store(StoreRoleRequest $request): RedirectResponse
     {
-        Role::create([
-            'name' => $request->name,
-        ]);
+        Role::create($request->validated());
 
         $notification = [
             'message' => 'Role Create Successfully',
@@ -63,13 +64,9 @@ class UserRoleController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, string $id)
+    public function update(UpdateRoleRequest $request, string $id): RedirectResponse
     {
-        $role_id = $id;
-
-        Role::findOrFail($role_id)->update([
-            'name' => $request->name,
-        ]);
+        Role::findOrFail($id)->update($request->validated());
 
         $notification = [
             'message' => 'Role Updated Successfully',
