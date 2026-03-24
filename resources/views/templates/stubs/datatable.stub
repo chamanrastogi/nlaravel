@@ -2,6 +2,7 @@
 
 namespace App\DataTables;
 
+use App\DataTables\Traits\SelectableDataTableTrait;
 use App\Models\{{ModelStudly}};
 use Illuminate\Database\Eloquent\Builder as QueryBuilder;
 use Yajra\DataTables\EloquentDataTable;
@@ -10,10 +11,13 @@ use Yajra\DataTables\Services\DataTable;
 
 class {{ModelStudly}}DataTable extends DataTable
 {
+    use SelectableDataTableTrait;
+
+    protected string $dataTableName = '{{ModelLower}}';
     public function dataTable(QueryBuilder $query): EloquentDataTable
     {
-        return (new EloquentDataTable($query))
-            ->setRowClass(fn($row) => 'row-'.$row->id)
+        return $this->addSelectableColumn((new EloquentDataTable($query))
+            ->setRowClass(fn($row) => $this->rowClassForSelect($row))
             ->addColumn('status', function ($row) {
                 $name = '{{ModelLower}}';
                 $badge = $row->status == 1 ? 'success' : 'danger';
@@ -36,8 +40,9 @@ class {{ModelStudly}}DataTable extends DataTable
                             <i data-feather="trash-2"></i>
                         </a>';
             })
-            ->rawColumns(['action', 'status'])
-            ->setRowId('id');
+            ->rawColumns(['select', 'action', 'status'])
+            ->setRowId('id')
+        );
     }
 
     public function query({{ModelStudly}} $model): QueryBuilder
@@ -78,6 +83,7 @@ class {{ModelStudly}}DataTable extends DataTable
     public function getColumns(): array
     {
         return [
+            $this->getSelectableColumn(),
 {{Columns}}
         ];
     }

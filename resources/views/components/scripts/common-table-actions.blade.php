@@ -5,31 +5,94 @@
 
 
 <script type="text/javascript">
-    function deleteAllFunction(table) {
-        var checkboxes = document.querySelectorAll('.mixed_child');
-        var checkedValues = [];
+    function toggleSelectAll(source) {
+        var table = source.closest('.dataTables_wrapper')?.querySelector('table')?.id || null;
 
-        checkboxes.forEach(function(checkbox) {
-            if (checkbox.checked) {
-                checkedValues.push(checkbox.value);
-            }
+        var checkboxes = Array.from(document.querySelectorAll('.mixed_child'))
+            .filter((el) => !table || el.closest('table')?.id === table);
+
+        checkboxes.forEach(function (checkbox) {
+            checkbox.checked = source.checked;
+        });
+    }
+
+    function getSelectedIds(table) {
+        var selected = Array.from(document.querySelectorAll('.mixed_child[data-table="' + table + '"]:checked')).map(function (checkbox) {
+            return checkbox.value;
         });
 
-        if (checkedValues.length === 0) {
-            toastr.warning("Please check at least one checkbox.");
-        } else {
-            var crf = '{{ csrf_token() }}';
-            $.post("{{ $deleteRoute }}", {
-                _token: crf,
-                id: checkedValues,
-                table: table
-            }, function(data) {
-                toastr.success("Selected items deleted successfully");
-                checkedValues.forEach(function(val) {
-                    document.querySelector('.' + table + '-' + val).remove();
-                });
+        if (selected.length === 0) {
+            // fallback: choose any checked row when table name mismatch happens
+            selected = Array.from(document.querySelectorAll('.mixed_child:checked')).map(function (checkbox) {
+                return checkbox.value;
             });
         }
+
+        return selected;
+    }
+
+    function getTableNameForSelection(table) {
+        if (document.querySelector('.mixed_child[data-table="' + table + '"]:checked')) {
+            return table;
+        }
+
+        var firstChecked = document.querySelector('.mixed_child:checked');
+        return firstChecked ? firstChecked.getAttribute('data-table') : table;
+    }
+
+    function deleteAllFunction(table) {
+
+        var checkedValues = getSelectedIds(table);
+        var actualTable = getTableNameForSelection(table);
+            console.log(actualTable);
+        if (!Array.isArray(checkedValues) || checkedValues.length === 0) {
+            toastr.warning("Please check at least one row before deleting.");
+            return;
+        }
+
+        Swal.fire({
+            title: 'Delete selected records?',
+            text: 'This operation is irreversible. Do you want to continue?',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Yes, delete',
+            cancelButtonText: 'Cancel',
+            reverseButtons: true
+        }).then((result) => {
+            if (result.isConfirmed) {
+                var _token = '{{ csrf_token() }}';
+
+                $.ajax({
+                    url: "{{ $deleteRoute }}",
+                    method: 'POST',
+                    dataType: 'json',
+                    data: {
+                        _token: _token,
+                        id: checkedValues,
+                        table: actualTable
+                    },
+                    success: function (data) {
+                        if (data.success) {
+                            checkedValues.forEach(function (id) {
+                                // remove row by class name collectible from trait
+                                var row = document.querySelector('.' + actualTable + '-' + id);
+                                if (row) {
+                                    row.remove();
+                                }
+                            });
+
+                            toastr.success(data.message || 'Selected rows deleted successfully.');
+                        } else {
+                            toastr.error(data.message || 'Unable to delete selected rows. Please try again.');
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        console.error('Delete error:', error, xhr.responseText);
+                        toastr.error('Unable to delete selected rows. Please try again.');
+                    }
+                });
+            }
+        });
     }
 
     function statusFunction(id, table) {

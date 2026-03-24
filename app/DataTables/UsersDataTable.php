@@ -2,6 +2,7 @@
 
 namespace App\DataTables;
 
+use App\DataTables\Traits\SelectableDataTableTrait;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder as QueryBuilder;
 use Yajra\DataTables\EloquentDataTable;
@@ -10,6 +11,10 @@ use Yajra\DataTables\Services\DataTable;
 
 class UsersDataTable extends DataTable
 {
+    use SelectableDataTableTrait;
+
+    protected string $dataTableName = 'users';
+
     /**
      * Build the DataTable class.
      *
@@ -17,10 +22,8 @@ class UsersDataTable extends DataTable
      */
     public function dataTable(QueryBuilder $query): EloquentDataTable
     {
-        return (new EloquentDataTable($query))
-
-            ->setRowClass(fn ($row) => 'users-'.$row->id)
-            // STATUS BADGE (boolean: 0/1)
+        return $this->addSelectableColumn((new EloquentDataTable($query))
+            ->setRowClass(fn ($row) => $this->rowClassForSelect($row))
 
             ->addColumn('image', function (User $user) {
                 $hasImage = ! empty($user->photo) && file_exists(public_path($user->photo));
@@ -90,8 +93,9 @@ class UsersDataTable extends DataTable
                 return $html;
             })
 
-            ->rawColumns(['image', 'status', 'role', 'action'])
-            ->setRowId('id');
+            ->rawColumns(['select', 'image', 'status', 'role', 'action'])
+            ->setRowId('id')
+        );
     }
 
     /**
@@ -157,6 +161,7 @@ class UsersDataTable extends DataTable
     public function getColumns(): array
     {
         return [
+            $this->getSelectableColumn(),
             Column::make('id'),
             Column::computed('image')->title('Avatar'),
             Column::make('name'),

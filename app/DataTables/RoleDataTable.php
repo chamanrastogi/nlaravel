@@ -2,6 +2,7 @@
 
 namespace App\DataTables;
 
+use App\DataTables\Traits\SelectableDataTableTrait;
 use Illuminate\Database\Eloquent\Builder as QueryBuilder;
 use Spatie\Permission\Models\Role;
 use Yajra\DataTables\EloquentDataTable;
@@ -11,6 +12,10 @@ use Yajra\DataTables\Services\DataTable;
 
 class RoleDataTable extends DataTable
 {
+    use SelectableDataTableTrait;
+
+    protected string $dataTableName = 'roles';
+
     /**
      * Build the DataTable class.
      *
@@ -18,9 +23,9 @@ class RoleDataTable extends DataTable
      */
     public function dataTable(QueryBuilder $query): EloquentDataTable
     {
-        return (new EloquentDataTable($query))
+        return $this->addSelectableColumn((new EloquentDataTable($query))
             ->setRowClass(function ($row) {
-                return 'role-'.$row->id;
+                return $this->rowClassForSelect($row);
             })
             ->addColumn('status', function ($row) {
                 $name = 'roles';
@@ -53,8 +58,9 @@ class RoleDataTable extends DataTable
                         <i data-feather="trash-2"></i>
                     </a>';
             })
-            ->rawColumns(['action'])
-            ->setRowId('id');
+            ->rawColumns(['select', 'action'])
+            ->setRowId('id')
+        );
     }
 
     /**
@@ -120,6 +126,7 @@ class RoleDataTable extends DataTable
     public function getColumns(): array
     {
         return [
+            $this->getSelectableColumn(),
 
             Column::make('id'),
             Column::make('name'),

@@ -2,6 +2,7 @@
 
 namespace App\DataTables;
 
+use App\DataTables\Traits\SelectableDataTableTrait;
 use App\Models\ImagePresets;
 use Illuminate\Database\Eloquent\Builder as QueryBuilder;
 use Illuminate\Support\Str;
@@ -11,6 +12,10 @@ use Yajra\DataTables\Services\DataTable;
 
 class ImagePresetsDataTable extends DataTable
 {
+    use SelectableDataTableTrait;
+
+    protected string $dataTableName = 'imagepresets';
+
     /**
      * Build the DataTable class.
      *
@@ -18,9 +23,9 @@ class ImagePresetsDataTable extends DataTable
      */
     public function dataTable(QueryBuilder $query): EloquentDataTable
     {
-        return (new EloquentDataTable($query))
+        return $this->addSelectableColumn((new EloquentDataTable($query))
             ->setRowClass(function ($row) {
-                return 'imagepresets-'.$row->id;
+                return $this->rowClassForSelect($row);
             })
             ->addColumn('code', function ($row) {
                 $name = Str::headline($row->name);
@@ -58,8 +63,9 @@ class ImagePresetsDataTable extends DataTable
                         <i data-feather="trash-2"></i>
                     </a>';
             })
-            ->rawColumns(['code', 'action', 'status'])
-            ->setRowId('id');
+            ->rawColumns(['select', 'code', 'action', 'status'])
+            ->setRowId('id')
+        );
     }
 
     /**
@@ -125,6 +131,7 @@ class ImagePresetsDataTable extends DataTable
     public function getColumns(): array
     {
         return [
+            $this->getSelectableColumn(),
             Column::make('id'),
             Column::make('name')->title('Name'),
             Column::computed('code')->title('Code name'),

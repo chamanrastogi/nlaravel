@@ -2,8 +2,9 @@
 
 namespace App\DataTables;
 
-use Spatie\Permission\Models\Permission;
+use App\DataTables\Traits\SelectableDataTableTrait;
 use Illuminate\Database\Eloquent\Builder as QueryBuilder;
+use Spatie\Permission\Models\Permission;
 use Yajra\DataTables\EloquentDataTable;
 use Yajra\DataTables\Html\Builder as HtmlBuilder;
 use Yajra\DataTables\Html\Column;
@@ -11,12 +12,16 @@ use Yajra\DataTables\Services\DataTable;
 
 class PermissionDataTable extends DataTable
 {
+    use SelectableDataTableTrait;
+
+    protected string $dataTableName = 'permission';
+
     /**
      * Build the DataTable class.
      */
     public function dataTable(QueryBuilder $query): EloquentDataTable
     {
-        return (new EloquentDataTable($query))
+        return $this->addSelectableColumn((new EloquentDataTable($query))
             ->addIndexColumn() // SL column
             ->editColumn('name', fn ($row) => $row->name ?: '-')
             ->editColumn('group_name', fn ($row) => $row->group_name ?: '-')
@@ -39,8 +44,9 @@ class PermissionDataTable extends DataTable
                     </button>
                 </form>';
             })
-            ->rawColumns(['action'])
-            ->setRowId('id');
+            ->rawColumns(['select', 'action'])
+            ->setRowId('id')
+        );
     }
 
     /**
@@ -96,13 +102,15 @@ class PermissionDataTable extends DataTable
                     'sLengthMenu' => 'Results : _MENU_',
                 ],
             ]);
-        }
+    }
+
     /**
      * Columns definition.
      */
     public function getColumns(): array
     {
         return [
+            $this->getSelectableColumn(),
             Column::computed('DT_RowIndex')
                 ->title('SL')
                 ->width(50)
@@ -125,6 +133,6 @@ class PermissionDataTable extends DataTable
      */
     protected function filename(): string
     {
-        return 'Permissions_' . now()->format('YmdHis');
+        return 'Permissions_'.now()->format('YmdHis');
     }
 }
