@@ -1,10 +1,72 @@
 {
-    "agents": [
-        "codex"
+  "project": {
+    "name": "laravel12-dashboard-system",
+    "stack": ["Laravel 12", "React/Inertia", "MySQL/Redis"],
+    "php_version": "8.2+"
+  },
+  "agents": {
+    "codex": {
+      "description": "Full-stack Laravel 12 developer (API, DataTables, dashboard, optimization)",
+      "max_threads": 6,
+      "focus": [
+        "API development",
+        "DataTables server-side processing",
+        "query optimization",
+        "authentication (Sanctum)",
+        "RBAC (Spatie Permission)",
+        "Excel export/import"
+      ]
+    }
+  },
+  "editors": {
+    "vscode": {
+      "default": true,
+      "extensions": [
+        "laravel",
+        "php",
+        "react",
+        "intelephense",
+        "prettier"
+      ]
+    }
+  },
+  "packages": {
+    "core": [
+      "laravel/framework:^12.0",
+      "laravel/sanctum:^4.0",
+      "spatie/laravel-permission:^6.17"
     ],
-    "editors": [
-        "vscode"
+    "data_processing": [
+      "yajra/laravel-datatables:^12.0",
+      "yajra/laravel-datatables-oracle:^12.0",
+      "maatwebsite/excel:^3.1"
     ],
-    "guidelines": [],
-    "herd_mcp": true
+    "media": [
+      "intervention/image:^3.11"
+    ],
+    "dev_tools": [
+      "laravel/breeze:^2.3",
+      "laravel/pint:^1.13",
+      "laravel/sail:^1.41",
+      "barryvdh/laravel-debugbar:^3.15",
+      "pestphp/pest:^3.8"
+    ]
+  },
+  "guidelines": [
+    "Use service layer for business logic",
+    "Optimize database queries (indexes, joins, avoid N+1)",
+    "Use yajra DataTables for server-side processing",
+    "Use Sanctum for API authentication",
+    "Implement RBAC using Spatie Permission",
+    "Handle large datasets with pagination and lazy loading",
+    "Use queues for heavy tasks (Excel import/export)",
+    "Validate all inputs using Form Requests",
+    "Keep controllers thin and reusable",
+    "Follow RESTful API design"
+  ],
+  "features": {
+    "herd_mcp": true,
+    "auto_context": true,
+    "debug_mode": true
+  }
 }
