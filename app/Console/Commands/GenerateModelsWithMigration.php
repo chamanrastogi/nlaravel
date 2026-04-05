@@ -35,14 +35,153 @@ class GenerateModelsWithMigration extends Command
     protected function configuration(): array
     {
         return [
-            'site_settings' => [
+            'languages' => [
                 'id' => ['type' => 'id'],
-                'logo' => ['type' => 'string', 'options' => ['maxLength' => 100, 'nullable' => true]],
-                'favicon' => ['type' => 'string', 'options' => ['maxLength' => 100, 'nullable' => true]],
-                'site_title' => ['type' => 'string', 'options' => ['maxLength' => 20]],
-                'app_name' => ['type' => 'string', 'options' => ['maxLength' => 20, 'nullable' => true]],
-                'phone' => ['type' => 'string', 'options' => ['maxLength' => 50, 'nullable' => true]],
-                'email' => ['type' => 'string', 'options' => ['maxLength' => 50, 'nullable' => true]],
+                'name' => ['type' => 'string', 'options' => ['maxLength' => 100]],
+                'code' => ['type' => 'string', 'options' => ['maxLength' => 10]],
+                'is_default' => ['type' => 'boolean', 'options' => ['default' => false]],
+                'is_rtl' => ['type' => 'boolean', 'options' => ['default' => false]],
+                'status' => ['type' => 'boolean', 'options' => ['default' => true]],
+            ],
+            'categories' => [
+                'id' => ['type' => 'id'],
+                'slug' => ['type' => 'string', 'options' => ['maxLength' => 255, 'unique' => true]],
+                'image' => ['type' => 'string', 'options' => ['maxLength' => 255, 'nullable' => true]],
+                'status' => ['type' => 'boolean', 'options' => ['default' => true]],
+            ],
+            'courses' => [
+                'id' => ['type' => 'id'],
+                'category_id' => ['type' => 'foreignId', 'options' => ['constrained' => 'categories']],
+                'slug' => ['type' => 'string', 'options' => ['maxLength' => 255, 'unique' => true]],
+                'image' => ['type' => 'string', 'options' => ['maxLength' => 255, 'nullable' => true]],
+                'status' => ['type' => 'boolean', 'options' => ['default' => true]],
+            ],
+            'series' => [
+                'id' => ['type' => 'id'],
+                'course_id' => ['type' => 'foreignId', 'options' => ['constrained' => 'courses']],
+                'slug' => ['type' => 'string', 'options' => ['maxLength' => 255, 'unique' => true]],
+                'price' => ['type' => 'decimal', 'options' => ['default' => 0]],
+                'is_free' => ['type' => 'boolean', 'options' => ['default' => true]],
+                'sale_price' => ['type' => 'decimal', 'options' => ['nullable' => true]],
+                'starts_at' => ['type' => 'timestamp', 'options' => ['nullable' => true]],
+                'ends_at' => ['type' => 'timestamp', 'options' => ['nullable' => true]],
+                'status' => ['type' => 'boolean', 'options' => ['default' => true]],
+            ],
+            'topics' => [
+                'id' => ['type' => 'id'],
+                'series_id' => ['type' => 'foreignId', 'options' => ['constrained' => 'series']],
+                'slug' => ['type' => 'string', 'options' => ['maxLength' => 255, 'unique' => true]],
+                'duration_minutes' => ['type' => 'integer', 'options' => ['unsigned' => true]],
+                'starts_at' => ['type' => 'timestamp', 'options' => ['nullable' => true]],
+                'ends_at' => ['type' => 'timestamp', 'options' => ['nullable' => true]],
+                'passing_marks' => ['type' => 'decimal', 'options' => ['nullable' => true]],
+                'total_questions' => ['type' => 'integer', 'options' => ['nullable' => true, 'unsigned' => true]],
+                'calculator' => ['type' => 'boolean', 'options' => ['default' => false]],
+                'show_result' => ['type' => 'boolean', 'options' => ['default' => true]],
+                'show_solution' => ['type' => 'boolean', 'options' => ['default' => true]],
+                'shuffle_questions' => ['type' => 'boolean', 'options' => ['default' => false]],
+                'status' => ['type' => 'boolean', 'options' => ['default' => true]],
+            ],
+            'questions' => [
+                'id' => ['type' => 'id'],
+                'topic_id' => ['type' => 'foreignId', 'options' => ['constrained' => 'topics']],
+                'que_type_id' => ['type' => 'foreignId', 'options' => ['constrained' => 'que_types']],
+                'image' => ['type' => 'string', 'options' => ['maxLength' => 255, 'nullable' => true]],
+                'marks' => ['type' => 'decimal'],
+                'negative_marks' => ['type' => 'decimal', 'options' => ['default' => 0]],
+                'correct_option' => ['type' => 'integer', 'options' => ['nullable' => true, 'unsigned' => true]],
+                'shuffle_options' => ['type' => 'boolean', 'options' => ['default' => false]],
+                'difficulty' => ['type' => 'string', 'options' => ['maxLength' => 50, 'nullable' => true]],
+                'status' => ['type' => 'boolean', 'options' => ['default' => true]],
+            ],
+            'user_attempts' => [
+                'id' => ['type' => 'id'],
+                'user_id' => ['type' => 'foreignId', 'options' => ['constrained' => 'users']],
+                'topic_id' => ['type' => 'foreignId', 'options' => ['constrained' => 'topics']],
+                'started_at' => ['type' => 'timestamp'],
+                'submitted_at' => ['type' => 'timestamp', 'options' => ['nullable' => true]],
+                'time_taken_seconds' => ['type' => 'integer', 'options' => ['unsigned' => true]],
+                'total_questions' => ['type' => 'integer', 'options' => ['unsigned' => true]],
+                'attempted_questions' => ['type' => 'integer', 'options' => ['unsigned' => true, 'default' => 0]],
+                'correct_answers' => ['type' => 'integer', 'options' => ['unsigned' => true, 'default' => 0]],
+                'wrong_answers' => ['type' => 'integer', 'options' => ['unsigned' => true, 'default' => 0]],
+                'skipped_answers' => ['type' => 'integer', 'options' => ['unsigned' => true, 'default' => 0]],
+                'total_marks' => ['type' => 'decimal'],
+                'obtained_marks' => ['type' => 'decimal', 'options' => ['default' => 0]],
+                'percentage' => ['type' => 'decimal', 'options' => ['default' => 0]],
+                'result_status' => ['type' => 'string', 'options' => ['maxLength' => 20]],
+                'status' => ['type' => 'string', 'options' => ['maxLength' => 20, 'default' => 'in_progress']],
+            ],
+            'user_answers' => [
+                'id' => ['type' => 'id'],
+                'user_attempt_id' => ['type' => 'foreignId', 'options' => ['constrained' => 'user_attempts']],
+                'question_id' => ['type' => 'foreignId', 'options' => ['constrained' => 'questions']],
+                'selected_option' => ['type' => 'integer', 'options' => ['nullable' => true, 'unsigned' => true]],
+                'is_correct' => ['type' => 'boolean'],
+                'is_skipped' => ['type' => 'boolean', 'options' => ['default' => false]],
+                'marks_awarded' => ['type' => 'decimal'],
+                'answered_at' => ['type' => 'timestamp'],
+            ],
+            'enrollments' => [
+                'id' => ['type' => 'id'],
+                'user_id' => ['type' => 'foreignId', 'options' => ['constrained' => 'users']],
+                'series_id' => ['type' => 'foreignId', 'options' => ['constrained' => 'series']],
+                'payment_status' => ['type' => 'string', 'options' => ['maxLength' => 20, 'default' => 'pending']],
+                'amount' => ['type' => 'decimal'],
+                'enrolled_at' => ['type' => 'timestamp'],
+                'expires_at' => ['type' => 'timestamp', 'options' => ['nullable' => true]],
+            ],
+            'question_import_logs' => [
+                'id' => ['type' => 'id'],
+                'user_id' => ['type' => 'foreignId', 'options' => ['constrained' => 'users']],
+                'file_name' => ['type' => 'string', 'options' => ['maxLength' => 255]],
+                'total_rows' => ['type' => 'integer', 'options' => ['unsigned' => true]],
+                'success_count' => ['type' => 'integer', 'options' => ['unsigned' => true, 'default' => 0]],
+                'error_count' => ['type' => 'integer', 'options' => ['unsigned' => true, 'default' => 0]],
+                'errors' => ['type' => 'text', 'options' => ['nullable' => true]],
+                'status' => ['type' => 'string', 'options' => ['maxLength' => 20, 'default' => 'completed']],
+            ],
+            'category_translations' => [
+                'id' => ['type' => 'id'],
+                'category_id' => ['type' => 'foreignId', 'options' => ['constrained' => 'categories']],
+                'locale' => ['type' => 'string', 'options' => ['maxLength' => 10]],
+                'name' => ['type' => 'string', 'options' => ['maxLength' => 255]],
+                'description' => ['type' => 'text', 'options' => ['nullable' => true]],
+            ],
+            'course_translations' => [
+                'id' => ['type' => 'id'],
+                'course_id' => ['type' => 'foreignId', 'options' => ['constrained' => 'courses']],
+                'locale' => ['type' => 'string', 'options' => ['maxLength' => 10]],
+                'name' => ['type' => 'string', 'options' => ['maxLength' => 255]],
+                'description' => ['type' => 'text', 'options' => ['nullable' => true]],
+            ],
+            'series_translations' => [
+                'id' => ['type' => 'id'],
+                'series_id' => ['type' => 'foreignId', 'options' => ['constrained' => 'series']],
+                'locale' => ['type' => 'string', 'options' => ['maxLength' => 10]],
+                'name' => ['type' => 'string', 'options' => ['maxLength' => 255]],
+                'description' => ['type' => 'text', 'options' => ['nullable' => true]],
+                'short_description' => ['type' => 'text', 'options' => ['nullable' => true]],
+            ],
+            'topic_translations' => [
+                'id' => ['type' => 'id'],
+                'topic_id' => ['type' => 'foreignId', 'options' => ['constrained' => 'topics']],
+                'locale' => ['type' => 'string', 'options' => ['maxLength' => 10]],
+                'name' => ['type' => 'string', 'options' => ['maxLength' => 255]],
+                'instructions' => ['type' => 'text', 'options' => ['nullable' => true]],
+            ],
+            'question_translations' => [
+                'id' => ['type' => 'id'],
+                'question_id' => ['type' => 'foreignId', 'options' => ['constrained' => 'questions']],
+                'locale' => ['type' => 'string', 'options' => ['maxLength' => 10]],
+                'question_text' => ['type' => 'text'],
+                'option_1' => ['type' => 'text', 'options' => ['nullable' => true]],
+                'option_2' => ['type' => 'text', 'options' => ['nullable' => true]],
+                'option_3' => ['type' => 'text', 'options' => ['nullable' => true]],
+                'option_4' => ['type' => 'text', 'options' => ['nullable' => true]],
+                'option_5' => ['type' => 'text', 'options' => ['nullable' => true]],
+                'solution' => ['type' => 'text', 'options' => ['nullable' => true]],
+                'hint' => ['type' => 'text', 'options' => ['nullable' => true]],
             ],
         ];
     }
@@ -55,17 +194,17 @@ class GenerateModelsWithMigration extends Command
             $this->info("\nProcessing: {$meta['studly']}");
 
             // Keep currently active behavior and include UI generation for add/edit form flow.
-            $this->call('make:model', ['name' => $meta['studly']]);
-            $this->generateController($meta);
-            $this->generateApiController($meta);
-            $this->generateBladeFiles($meta);
-            $this->generateComponent($meta, $fields);
-            $this->appendRoutes($meta);
+            // $this->call('make:model', ['name' => $meta['studly']]);
+            // $this->generateController($meta);
+            // $this->generateApiController($meta);
+            // $this->generateBladeFiles($meta);
+            // $this->generateComponent($meta, $fields);
+            // $this->appendRoutes($meta);
 
-            // Optional generation steps:
+            // // Optional generation steps:
             // $this->generateMigration($meta, $fields);
             // $this->generateDataTable($meta, $fields);
-            // $this->createPermissions($meta['lower']);
+            $this->createPermissions($meta['lower']);
 
             $this->info("Completed: {$meta['studly']}");
         }
@@ -95,7 +234,7 @@ class GenerateModelsWithMigration extends Command
 
         $templateSource = base_path($this->crudTemplateDir);
 
-        if (!File::isDirectory($templateSource)) {
+        if (! File::isDirectory($templateSource)) {
             $this->error("Blade template directory not found at: {$templateSource}");
 
             return;
@@ -107,7 +246,7 @@ class GenerateModelsWithMigration extends Command
             $templateName = Str::before(basename($file), '.blade.php');
             $destPath = "{$targetDir}/{$templateName}_{$meta['lower']}.blade.php";
 
-            if (File::exists($destPath) && !$this->option('force')) {
+            if (File::exists($destPath) && ! $this->option('force')) {
                 $this->warn("Blade exists: {$templateName}, skipping");
 
                 continue;
@@ -129,13 +268,13 @@ class GenerateModelsWithMigration extends Command
         $path = base_path("{$this->controllerDir}/{$meta['studly']}Controller.php");
         $stub = base_path("{$this->stubDir}/custom-controller.stub");
 
-        if (File::exists($path) && !$this->option('force')) {
+        if (File::exists($path) && ! $this->option('force')) {
             $this->warn('Controller exists, skipping');
 
             return;
         }
 
-        if (!File::exists($stub)) {
+        if (! File::exists($stub)) {
             $this->error("Controller stub missing at: {$stub}");
 
             return;
@@ -155,12 +294,12 @@ class GenerateModelsWithMigration extends Command
     protected function generateDataTable(array $meta, array $fields): void
     {
         $path = base_path("{$this->dataTableDir}/{$meta['studly']}DataTable.php");
-        if (File::exists($path) && !$this->option('force')) {
+        if (File::exists($path) && ! $this->option('force')) {
             return;
         }
 
         $stub = base_path("{$this->stubDir}/datatable.stub");
-        if (!File::exists($stub)) {
+        if (! File::exists($stub)) {
             return;
         }
 
@@ -195,7 +334,7 @@ class GenerateModelsWithMigration extends Command
         ]);
 
         $file = $this->getLastMigrationFile();
-        if (!$file || !File::exists($file)) {
+        if (! $file || ! File::exists($file)) {
             $this->warn('Migration file was not found after generation.');
 
             return;
@@ -205,7 +344,7 @@ class GenerateModelsWithMigration extends Command
         $content = File::get($file);
 
         $updated = preg_replace(
-            '/Schema::create\(.*?\{[\s\S]*?\}\);/m',
+            '/Schema::create\(.*?\{[\s\S]*?\}\)/m',
             "Schema::create('{$table}', function (Blueprint \$table) {\n{$schema}        });",
             $content
         );
@@ -230,31 +369,55 @@ class GenerateModelsWithMigration extends Command
             $type = $field['type'];
             $opt = $field['options'] ?? [];
 
-            $col = "\$table->{$type}('{$name}'" . (isset($opt['maxLength']) ? ", {$opt['maxLength']}" : '') . ')';
-            if (!empty($opt['nullable'])) {
+            $col = "\$table->{$type}('{$name}'";
+            if ($type === 'decimal') {
+                $col .= ', 8, 2'; // default precision
+            } elseif (isset($opt['maxLength'])) {
+                $col .= ", {$opt['maxLength']}";
+            }
+            $col .= ')';
+
+            if (! empty($opt['unsigned'])) {
+                $col .= '->unsigned()';
+            }
+            if (! empty($opt['nullable'])) {
                 $col .= '->nullable()';
             }
-            if (!empty($opt['unique'])) {
+            if (! empty($opt['unique'])) {
                 $col .= '->unique()';
             }
-            if (!empty($opt['useCurrent'])) {
+            if (! empty($opt['useCurrent'])) {
                 $col .= '->useCurrent()';
             }
+            if (! empty($opt['constrained'])) {
+                $col .= '->constrained(\''.$opt['constrained'].'\')';
+            }
             if (array_key_exists('default', $opt)) {
-                $val = is_numeric($opt['default']) ? $opt['default'] : "'{$opt['default']}'";
+                if ($type === 'boolean') {
+                    $val = $opt['default'] ? 1 : 0;
+                } elseif (is_numeric($opt['default'])) {
+                    $val = $opt['default'];
+                } else {
+                    $val = "'{$opt['default']}'";
+                }
                 $col .= "->default({$val})";
             }
             $lines[] = "            {$col};";
         }
 
-        return implode("\n", $lines) . "\n";
+        $lines[] = '            $table->timestamps();';
+        if (in_array('softDeletes', $fields['id']['options'] ?? [])) {
+            $lines[] = '            $table->softDeletes();';
+        }
+
+        return implode("\n", $lines)."\n";
     }
 
     protected function generateComponent(array $meta, array $fields): void
     {
         $path = base_path("{$this->componentViewDir}/{$meta['singular_snake']}-form.blade.php");
 
-        if (File::exists($path) && !$this->option('force')) {
+        if (File::exists($path) && ! $this->option('force')) {
             $this->warn('Component exists, skipping');
 
             return;
@@ -263,7 +426,7 @@ class GenerateModelsWithMigration extends Command
         $generatedFieldsHtml = $this->buildFormFields($fields, $meta);
 
         $stubFile = base_path("{$this->stubDir}/component-form.stub");
-        if (!File::exists($stubFile)) {
+        if (! File::exists($stubFile)) {
             $this->error("Stub missing: {$stubFile}");
 
             return;
@@ -297,7 +460,7 @@ class GenerateModelsWithMigration extends Command
     protected function buildFormFields(array $fields, array $meta): string
     {
         $stubPath = base_path("{$this->stubDir}/form-input.stub");
-        if (!File::exists($stubPath)) {
+        if (! File::exists($stubPath)) {
             return '<!-- form-input.stub missing -->';
         }
 
@@ -327,7 +490,7 @@ class GenerateModelsWithMigration extends Command
                 ['{{field}}', '{{label}}', '{{input}}'],
                 [$name, $label, $input],
                 $fieldStub
-            ) . "\n";
+            )."\n";
         }
 
         return $outputHtml;
@@ -336,14 +499,14 @@ class GenerateModelsWithMigration extends Command
     protected function getLastMigrationFile(): ?string
     {
         $files = glob(database_path('migrations/*.php')) ?: [];
-        usort($files, static fn(string $a, string $b): int => filemtime($b) <=> filemtime($a));
+        usort($files, static fn (string $a, string $b): int => filemtime($b) <=> filemtime($a));
 
         return $files[0] ?? null;
     }
 
     protected function ensureDirectoryExists(string $path): void
     {
-        if (!File::exists($path)) {
+        if (! File::exists($path)) {
             File::makeDirectory($path, 0755, true);
         }
     }
@@ -354,7 +517,7 @@ class GenerateModelsWithMigration extends Command
         $permissions = [];
 
         foreach ($actions as $action) {
-            $permissionName = strtolower($model) . '.' . $action;
+            $permissionName = strtolower($model).'.'.$action;
             $permission = Permission::firstOrCreate(['name' => $permissionName, 'group_name' => strtolower($model)]);
             $permissions[] = $permission;
         }
@@ -364,7 +527,7 @@ class GenerateModelsWithMigration extends Command
         if ($user && $user->roles) {
             foreach ($user->roles as $role) {
                 $role->givePermissionTo($permissions);
-                $this->info('Permissions assigned to role: ' . $role->name);
+                $this->info('Permissions assigned to role: '.$role->name);
             }
         } else {
             $this->warn('No authenticated user or user role found.');
@@ -378,13 +541,13 @@ class GenerateModelsWithMigration extends Command
         $path = base_path("{$this->apiControllerDir}/{$meta['studly']}ApiController.php");
         $stub = base_path("{$this->stubDir}/api-controller.stub");
 
-        if (File::exists($path) && !$this->option('force')) {
+        if (File::exists($path) && ! $this->option('force')) {
             $this->warn('API Controller exists, skipping');
 
             return;
         }
 
-        if (!File::exists($stub)) {
+        if (! File::exists($stub)) {
             $this->error("API Controller stub missing at: {$stub}");
 
             return;
@@ -411,8 +574,8 @@ class GenerateModelsWithMigration extends Command
 
         if (File::exists($webPath)) {
             $webContent = File::get($webPath);
-            if (!str_contains($webContent, "{$meta['studly']}Controller")) {
-                File::append($webPath, "\n" . $webRouteString);
+            if (! str_contains($webContent, "{$meta['studly']}Controller")) {
+                File::append($webPath, "\n".$webRouteString);
                 $this->info('Web route added.');
                 $routesChanged = true;
             }
@@ -424,8 +587,8 @@ class GenerateModelsWithMigration extends Command
             $apiRouteString = "Route::apiResource('{$meta['route_resource']}', {$apiController});";
 
             $apiContent = File::get($apiPath);
-            if (!str_contains($apiContent, "{$meta['studly']}ApiController")) {
-                File::append($apiPath, "\n" . $apiRouteString);
+            if (! str_contains($apiContent, "{$meta['studly']}ApiController")) {
+                File::append($apiPath, "\n".$apiRouteString);
                 $this->info('API route added.');
                 $routesChanged = true;
             }

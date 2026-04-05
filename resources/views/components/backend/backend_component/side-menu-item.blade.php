@@ -4,8 +4,8 @@
 
 @if (Auth::user()->can($permission))
     <li class="menu">
-        <a href="{{empty($submenu) ?'':'#'}}{{ empty($submenu) ? route($routeId): $routeId}}" 
-        @if (!empty($submenu)) data-bs-toggle="collapse" @endif        
+        <a href="{{empty($submenu) ?'':'#'}}{{ empty($submenu) ? route($routeId): $routeId}}"
+        @if (!empty($submenu)) data-bs-toggle="collapse" @endif
            aria-expanded="{{ is_active_route($activeRoutes) }}"
            @if (!empty($submenu)) aria-controls="{{ $ariaControls }}" @endif
 

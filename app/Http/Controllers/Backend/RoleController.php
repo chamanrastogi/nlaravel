@@ -7,7 +7,6 @@ use App\Exports\PermissionExport;
 use App\Http\Controllers\Controller;
 use App\Imports\PermissionImport;
 use App\Models\User;
-use DataTables;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
@@ -94,6 +93,20 @@ class RoleController extends Controller
     public function destroy(string $id)
     {
         Permission::findOrFail($id)->delete();
+
+        $notification = [
+            'message' => 'Permission Deleted Successfully',
+            'alert-type' => 'success',
+        ];
+
+        return redirect()->back()->with($notification);
+    }
+
+    public function delete(Request $request)
+    {
+        $permissionIds = (array) $request->id;
+
+        Permission::whereIn('id', $permissionIds)->delete();
 
         $notification = [
             'message' => 'Permission Deleted Successfully',
@@ -221,6 +234,4 @@ class RoleController extends Controller
 
         return redirect()->back()->with($notification);
     }
-
-
 }

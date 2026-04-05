@@ -8,7 +8,7 @@ use Illuminate\View\Component;
 
 class SideMenuItem extends Component
 {
-    public $route;
+    public $routeId;
 
     public $icon;
 
@@ -18,19 +18,22 @@ class SideMenuItem extends Component
 
     public $activeRoutes;
 
-    public $permissions;
+    public $expandedRoutes;
+
+    public $permission;
 
     /**
      * Create a new component instance.
      */
-    public function __construct($route, $icon, $label, $submenu = [], $activeRoutes = [], $permissions = [])
+    public function __construct($routeId, $icon, $label, $submenu = [], $activeRoutes = [], $expandedRoutes = [], $permission = null)
     {
-        $this->route = $route;
+        $this->routeId = $routeId;
         $this->icon = $icon;
         $this->label = $label;
         $this->submenu = $submenu;
         $this->activeRoutes = $activeRoutes;
-        $this->permissions = $permissions;
+        $this->expandedRoutes = $expandedRoutes;
+        $this->permission = $permission;
     }
 
     /**

@@ -25,6 +25,8 @@ class DatabaseSeeder extends Seeder
             SmtpSettingSeeder::class,
             RolesAndPermissionsSeeder::class,
             ImagePresetSeeder::class,
+            LanguageSeeder::class,
+            QueTypeSeeder::class,
         ]);
     }
 }

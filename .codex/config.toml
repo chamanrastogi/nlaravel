@@ -1,0 +1,15 @@
+model = "gpt-5-codex"
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+project_doc_max_bytes = 65536
+
+[tools]
+web_search = true
+
+[shell_environment_policy]
+inherit = "all"
+
+[profiles.laravel]
+model = "gpt-5-codex"
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +30,10 @@ class User extends Authenticatable implements MustVerifyEmail
         'photo',
         'phone',
         'role',
+        'locale',
+        'avatar',
+        'status',
+        'top_score',
     ];
 
     /**
@@ -49,6 +54,8 @@ class User extends Authenticatable implements MustVerifyEmail
     protected $casts = [
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
+        'status' => 'boolean',
+        'top_score' => 'decimal:2',
     ];
 
     protected function name(): Attribute
@@ -69,7 +76,6 @@ class User extends Authenticatable implements MustVerifyEmail
     // End Method
     public static function getpermissionByGroupName($group_name)
     {
-
         $permissions = DB::table('permissions')
             ->select('name', 'id')
             ->where('group_name', $group_name)
@@ -78,17 +84,18 @@ class User extends Authenticatable implements MustVerifyEmail
         return $permissions;
     } // End Method
 
-    public static function roleHasPermissions($role, $permissions)
+    public function userAttempts(): HasMany
     {
+        return $this->hasMany(UserAttempt::class);
+    }
 
-        $hasPermission = true;
-        foreach ($permissions as $permission) {
-            if (! $role->hasPermissionTo($permission->name)) {
-                $hasPermission = false;
-            }
+    public function enrollments(): HasMany
+    {
+        return $this->hasMany(Enrollment::class);
+    }
 
-            return $hasPermission;
-        }
-    } // End Method
-
+    public function questionImportLogs(): HasMany
+    {
+        return $this->hasMany(QuestionImportLog::class);
+    }
 }
