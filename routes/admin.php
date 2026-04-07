@@ -44,13 +44,10 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
         Route::post('/admin/status', 'StatusAdmin')->name('admin.status');
     });
 
-    // Image Preset All Routes
-    Route::resource('image_preset', ImagePresetsController::class)
-        ->middlewareFor(['index', 'show'], 'can:image_preset.index')
-        ->middlewareFor(['create', 'store'], 'can:image_preset.create')
-        ->middlewareFor(['edit', 'update'], 'can:image_preset.update');
+   // Image Preset All Routes
+    Route::resource('image_preset', ImagePresetsController::class)->middleware('can:image_preset.index, image_preset.create, image_preset.update');
     Route::post('/image_preset/status', [ImagePresetsController::class, 'StatusUpdate'])->middleware('can:image_preset.status')->name('image_preset.status');
-    Route::post('/image_preset/delete', [ImagePresetsController::class, 'delete'])->middleware('can:image_preset.delete')->name('image_preset.delete');
+    Route::post('/image_preset/delete', [ImagePresetsController::class, 'Delete'])->middleware('can:image_preset.delete')->name('image_preset.delete');
 
     // SMTP and Site Setting  All Route
     Route::controller(SettingController::class)->group(function () {
@@ -60,17 +57,11 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
         Route::patch('/update/smpt/setting/{id}', 'UpdateSmtpSetting')->name('update.smpt.setting');
     });
     // Permission All Route
-    Route::resource('permission', RoleController::class)
-        ->middlewareFor(['index', 'show'], 'can:permission.index')
-        ->middlewareFor(['create', 'store'], 'can:permission.create')
-        ->middlewareFor(['edit', 'update'], 'can:permission.edit');
-    Route::post('/permission/delete', [RoleController::class, 'delete'])->middleware('can:permission.delete')->name('permission.delete');
+   Route::resource('permission', RoleController::class)->middleware('can:permission.index, permission.create, permission.update');
+    Route::post('/permission/delete', [RoleController::class, 'Delete'])->middleware('permission.delete')->name('permission.delete');
 
-    Route::resource('roles', UserRoleController::class)
-        ->middlewareFor(['index', 'show'], 'can:role.index')
-        ->middlewareFor(['create', 'store'], 'can:role.create')
-        ->middlewareFor(['edit', 'update'], 'can:role.edit');
-    Route::post('/roles/delete', [UserRoleController::class, 'delete'])->middleware('can:role.delete')->name('roles.delete');
+    Route::resource('roles', UserRoleController::class)->middleware('can:role.index, role.create, role.update');
+    Route::post('/roles/delete', [UserRoleController::class, 'Delete'])->middleware('can:role.delete')->name('roles.delete');
 
     Route::controller(RoleController::class)->group(function () {
         Route::get('/import/permission', 'ImportPermission')->name('import.permission');
@@ -95,109 +86,67 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
     });
 
 
-
-    Route::resource('languages', LanguageController::class)
-        ->middlewareFor(['index'], 'can:language.index')
-        ->middlewareFor(['create'], 'can:language.create')
-        ->middlewareFor(['edit'], 'can:language.edit');
+    // languages All Routes
+    Route::resource('languages', LanguageController::class)->middleware('can:language.index, language.create, language.update');
     Route::post('/languages/status', [LanguageController::class, 'StatusUpdate'])->middleware('can:language.status')->name('language.status');
     Route::post('/languages/delete', [LanguageController::class, 'delete'])->middleware('can:language.delete')->name('language.delete');
 
-    Route::resource('categories', CategoryController::class)
-        ->middlewareFor(['index', 'show'], 'can:category.index')
-        ->middlewareFor(['create', 'store'], 'can:category.create')
-        ->middlewareFor(['edit', 'update'], 'can:category.update');
+    //Categories All Routes
+    Route::resource('categories', CategoryController::class)->middleware('can:category.index, category.create, category.update');
     Route::post('/categories/status', [CategoryController::class, 'StatusUpdate'])->middleware('can:category.status')->name('categories.status');
     Route::post('/categories/delete', [CategoryController::class, 'delete'])->middleware('can:category.delete')->name('categories.delete');
 
-    Route::resource('courses', CourseController::class)
-        ->middlewareFor(['index', 'show'], 'can:course.index')
-        ->middlewareFor(['create', 'store'], 'can:course.create')
-        ->middlewareFor(['edit', 'update'], 'can:course.update');
+    // Courses All Routes
+    Route::resource('courses', CourseController::class)->middleware('can:course.index, course.create, course.update');
     Route::post('/courses/status', [CourseController::class, 'StatusUpdate'])->middleware('can:course.status')->name('courses.status');
     Route::post('/courses/delete', [CourseController::class, 'delete'])->middleware('can:course.delete')->name('courses.delete');
 
-    Route::resource('series', SeriesController::class)
-        ->middlewareFor(['index', 'show'], 'can:series.index')
-        ->middlewareFor(['create', 'store'], 'can:series.create')
-        ->middlewareFor(['edit', 'update'], 'can:series.update');
+    // Series All Routes
+    Route::resource('series', SeriesController::class)->middleware('can:series.index, series.create, series.update');
     Route::post('/series/status', [SeriesController::class, 'StatusUpdate'])->middleware('can:series.status')->name('series.status');
     Route::post('/series/delete', [SeriesController::class, 'delete'])->middleware('can:series.delete')->name('series.delete');
 
-    Route::resource('topics', TopicController::class)
-        ->middlewareFor(['index', 'show'], 'can:topic.index')
-        ->middlewareFor(['create', 'store'], 'can:topic.create')
-        ->middlewareFor(['edit', 'update'], 'can:topic.update');
+    // Topics All Routes
+    Route::resource('topics', TopicController::class)->middleware('can:topic.index, topic.create, topic.update');
     Route::post('/topics/status', [TopicController::class, 'StatusUpdate'])->middleware('can:topic.status')->name('topics.status');
     Route::post('/topics/delete', [TopicController::class, 'delete'])->middleware('can:topic.delete')->name('topics.delete');
 
-    Route::resource('questions', QuestionController::class)
-        ->middlewareFor(['index', 'show'], 'can:question.index')
-        ->middlewareFor(['create', 'store'], 'can:question.create')
-        ->middlewareFor(['edit', 'update'], 'can:question.update');
+    // Questions All Routes
+    Route::resource('questions', QuestionController::class)->middleware('can:question.index, question.create, question.update');
     Route::post('/questions/status', [QuestionController::class, 'StatusUpdate'])->middleware('can:question.status')->name('questions.status');
     Route::post('/questions/delete', [QuestionController::class, 'delete'])->middleware('can:question.delete')->name('questions.delete');
 
-    Route::resource('user_attempts', UserAttemptController::class)
-        ->middlewareFor(['index', 'show'], 'can:user_attempt.index')
-        ->middlewareFor(['create', 'store'], 'can:user_attempt.create')
-        ->middlewareFor(['edit', 'update'], 'can:user_attempt.update');
+    // User Attempts All Routes
+    Route::resource('user_attempts', UserAttemptController::class)->middleware('can:user_attempt.index, user_attempt.create, user_attempt.update');
     Route::post('/user_attempts/status', [UserAttemptController::class, 'StatusUpdate'])->middleware('can:user_attempt.status')->name('user_attempts.status');
     Route::post('/user_attempts/delete', [UserAttemptController::class, 'delete'])->middleware('can:user_attempt.delete')->name('user_attempts.delete');
 
-    Route::resource('user_answers', UserAnswerController::class)
-        ->middlewareFor(['index', 'show'], 'can:user_answer.index')
-        ->middlewareFor(['create', 'store'], 'can:user_answer.create')
-        ->middlewareFor(['edit', 'update'], 'can:user_answer.update');
+    // User Answers All Routes
+    Route::resource('user_answers', UserAnswerController::class)->middleware('can:user_answer.index, user_answer.create, user_answer.update');
     Route::post('/user_answers/status', [UserAnswerController::class, 'StatusUpdate'])->middleware('can:user_answer.status')->name('user_answers.status');
     Route::post('/user_answers/delete', [UserAnswerController::class, 'delete'])->middleware('can:user_answer.delete')->name('user_answers.delete');
-
-    Route::resource('enrollments', EnrollmentController::class)
-        ->middlewareFor(['index', 'show'], 'can:enrollment.index')
-        ->middlewareFor(['create', 'store'], 'can:enrollment.create')
-        ->middlewareFor(['edit', 'update'], 'can:enrollment.update');
-    Route::post('/enrollments/status', [EnrollmentController::class, 'StatusUpdate'])->middleware('can:enrollment.status')->name('enrollments.status');
+    // Enrollments All Routes
+    Route::resource('enrollments', EnrollmentController::class)->middleware('can:enrollment.index, enrollment.create, enrollment.update');
     Route::post('/enrollments/delete', [EnrollmentController::class, 'delete'])->middleware('can:enrollment.delete')->name('enrollments.delete');
-
-    Route::resource('question_import_logs', QuestionImportLogController::class)
-        ->middlewareFor(['index', 'show'], 'can:question_import_log.index')
-        ->middlewareFor(['create', 'store'], 'can:question_import_log.create')
-        ->middlewareFor(['edit', 'update'], 'can:question_import_log.update');
+    // Question Import Logs All Routes
+    Route::resource('question_import_logs', QuestionImportLogController::class)->middleware('can:question_import_log.index, question_import_log.create, question_import_log.update');
     Route::post('/question_import_logs/status', [QuestionImportLogController::class, 'StatusUpdate'])->middleware('can:question_import_log.status')->name('question_import_logs.status');
     Route::post('/question_import_logs/delete', [QuestionImportLogController::class, 'delete'])->middleware('can:question_import_log.delete')->name('question_import_logs.delete');
-
-    Route::resource('category_translations', CategoryTranslationController::class)
-        ->middlewareFor(['index', 'show'], 'can:category_translation.index')
-        ->middlewareFor(['create', 'store'], 'can:category_translation.create')
-        ->middlewareFor(['edit', 'update'], 'can:category_translation.update');
-    Route::post('/category_translations/status', [CategoryTranslationController::class, 'StatusUpdate'])->middleware('can:category_translation.status')->name('category_translations.status');
-    Route::post('/category_translations/delete', [CategoryTranslationController::class, 'delete'])->middleware('can:category_translation.delete')->name('category_translations.delete');
-
-    Route::resource('course_translations', CourseTranslationController::class)
-        ->middlewareFor(['index', 'show'], 'can:course_translation.index')
-        ->middlewareFor(['create', 'store'], 'can:course_translation.create')
-        ->middlewareFor(['edit', 'update'], 'can:course_translation.update');
+   
+    // Category Translations All Routes
+    Route::resource('course_translations', CourseTranslationController::class)->middleware('can:course_translation.index, course_translation.create, course_translation.update');
     Route::post('/course_translations/status', [CourseTranslationController::class, 'StatusUpdate'])->middleware('can:course_translation.status')->name('course_translations.status');
     Route::post('/course_translations/delete', [CourseTranslationController::class, 'delete'])->middleware('can:course_translation.delete')->name('course_translations.delete');
 
-    Route::resource('series_translations', SeriesTranslationController::class)
-        ->middlewareFor(['index', 'show'], 'can:series_translation.index')
-        ->middlewareFor(['create', 'store'], 'can:series_translation.create')
-        ->middlewareFor(['edit', 'update'], 'can:series_translation.update');
+    Route::resource('series_translations', SeriesTranslationController::class)->middleware('can:series_translation.index, series_translation.create, series_translation.update');
     Route::post('/series_translations/status', [SeriesTranslationController::class, 'StatusUpdate'])->middleware('can:series_translation.status')->name('series_translations.status');
     Route::post('/series_translations/delete', [SeriesTranslationController::class, 'delete'])->middleware('can:series_translation.delete')->name('series_translations.delete');
 
-    Route::resource('topic_translations', TopicTranslationController::class)
-        ->middlewareFor(['index', 'show'], 'can:topic_translation.index')
-        ->middlewareFor(['create', 'store'], 'can:topic_translation.create')
-        ->middlewareFor(['edit', 'update'], 'can:topic_translation.update');
+    Route::resource('topic_translations', TopicTranslationController::class)->middleware('can:topic_translation.index, topic_translation.create, topic_translation.update');
     Route::post('/topic_translations/status', [TopicTranslationController::class, 'StatusUpdate'])->middleware('can:topic_translation.status')->name('topic_translations.status');
     Route::post('/topic_translations/delete', [TopicTranslationController::class, 'delete'])->middleware('can:topic_translation.delete')->name('topic_translations.delete');
 
-    Route::resource('question_translations', QuestionTranslationController::class)
-        ->middlewareFor(['index', 'show'], 'can:question_translation.index')
-        ->middlewareFor(['create', 'store'], 'can:question_translation.create')
-        ->middlewareFor(['edit', 'update'], 'can:question_translation.update');
+    Route::resource('question_translations', QuestionTranslationController::class)->middleware('can:question_translation.index, question_translation.create, question_translation.update');
     Route::post('/question_translations/status', [QuestionTranslationController::class, 'StatusUpdate'])->middleware('can:question_translation.status')->name('question_translations.status');
     Route::post('/question_translations/delete', [QuestionTranslationController::class, 'delete'])->middleware('can:question_translation.delete')->name('question_translations.delete');
 });

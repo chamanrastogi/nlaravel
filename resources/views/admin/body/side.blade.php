@@ -63,22 +63,14 @@
                  label="Role & Permission" :submenu="[
                      ['route' => 'permission.index', 'label' => 'All Permission', 'permission' => 'permission.index'],
                      ['route' => 'roles.index', 'label' => 'All Roles', 'permission' => 'role.index'],
-                     [
-                         'route' => 'add.roles.permission',
-                         'label' => 'Role in Permission',
-                         'permission' => 'add.roles.permission',
-                     ],
-                     [
-                         'route' => 'all.roles.permission',
-                         'label' => 'All Role in Permission',
-                         'permission' => 'all.roles.permission',
-                     ],
+                     ['route' => 'add.roles.permission','label' => 'Role in Permission', 'permission' => 'add.roles.permission',],
+                     ['route' => 'all.roles.permission','label' => 'All Role in Permission','permission' => 'all.roles.permission',],
                  ]" :activeRoutes="['admin/roles', 'admin/permission', 'admin/add/roles/permission','admin/all/roles/permission']" :expandedRoutes="['admin/roles', 'admin/permission', 'admin/add/roles/permission']" />
 
              <x-backend.backend_component.side-menu-item permission="admin.menu" routeId="admin" icon="menu"
                  label="Manage Users" :submenu="[
-                     ['route' => 'admin.create', 'label' => 'Add User', 'permission' => 'admin.create'],
-                      ['route' => 'all.admin', 'label' => 'Show Users', 'permission' => 'all.admin'],
+                    ['route' => 'admin.create', 'label' => 'Add User', 'permission' => 'admin.create'],
+                    ['route' => 'all.admin', 'label' => 'Show Users', 'permission' => 'all.admin'],
                  ]" :activeRoutes="['admin/add/admin', 'admin/all/admin']" :expandedRoutes="['admin/add/admin']" />
 
              <x-backend.backend_component.side-menu-item permission="language.index" routeId="language" icon="globe"
