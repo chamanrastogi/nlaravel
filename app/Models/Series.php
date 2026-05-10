@@ -46,27 +46,5 @@ class Series extends Model
         return $this->hasMany(Enrollment::class);
     }
 
-    public function translations(): HasMany
-    {
-        return $this->hasMany(SeriesTranslation::class);
-    }
 
-    public function getNameAttribute(): string
-    {
-        return $this->translations()->where('locale', app()->getLocale())->value('name')
-            ?? $this->translations()->where('locale', config('app.fallback_locale', 'en'))->value('name')
-            ?? '';
-    }
-
-    public function getDescriptionAttribute(): ?string
-    {
-        return $this->translations()->where('locale', app()->getLocale())->value('description')
-            ?? $this->translations()->where('locale', config('app.fallback_locale', 'en'))->value('description');
-    }
-
-    public function getShortDescriptionAttribute(): ?string
-    {
-        return $this->translations()->where('locale', app()->getLocale())->value('short_description')
-            ?? $this->translations()->where('locale', config('app.fallback_locale', 'en'))->value('short_description');
-    }
 }

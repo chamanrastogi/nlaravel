@@ -1,0 +1,242 @@
+{
+    "General Knowledge": [
+        "World GK",
+        "Indian GK",
+        "Daily GK",
+        "Quiz Master"
+    ],
+    "Science": [
+        "Physics Basics",
+        "Chemistry Basics",
+        "Biology Basics",
+        "General Science"
+    ],
+    "Mathematics": [
+        "Basic Math",
+        "Algebra",
+        "Geometry",
+        "Arithmetic"
+    ],
+    "Computer & Technology": [
+        "Computer Basics",
+        "Internet Basics",
+        "Tech Fundamentals",
+        "Digital Skills"
+    ],
+    "Sports": [
+        "Cricket Quiz",
+        "Football Quiz",
+        "Olympics Quiz",
+        "Sports Facts"
+    ],
+    "History": [
+        "Ancient History",
+        "Modern History",
+        "World History",
+        "Indian History"
+    ],
+    "Geography": [
+        "Indian Geography",
+        "World Geography",
+        "Maps & Capitals",
+        "Environment"
+    ],
+    "English": [
+        "English Grammar",
+        "Vocabulary",
+        "Spoken English",
+        "Comprehension"
+    ],
+    "Reasoning": [
+        "Logical Reasoning",
+        "Analytical Reasoning",
+        "Verbal Reasoning",
+        "Puzzle Solving"
+    ],
+    "Current Affairs": [
+        "Daily Affairs",
+        "Monthly Affairs",
+        "National Affairs",
+        "International Affairs"
+    ],
+    "Movies & Entertainment": [
+        "Bollywood Quiz",
+        "Hollywood Quiz",
+        "TV Shows",
+        "Entertainment Facts"
+    ],
+    "Mythology": [
+        "Ramayana",
+        "Mahabharata",
+        "Indian Mythology",
+        "Mythological Stories"
+    ],
+    "Politics": [
+        "Indian Politics",
+        "World Politics",
+        "Political Science",
+        "Government Systems"
+    ],
+    "Business & Economy": [
+        "Business Basics",
+        "Economics",
+        "Finance",
+        "Stock Market"
+    ],
+    "Health & Fitness": [
+        "Fitness Basics",
+        "Nutrition",
+        "Yoga",
+        "Health Awareness"
+    ],
+    "Artificial Intelligence": [
+        "AI Basics",
+        "Machine Learning",
+        "Prompt Engineering",
+        "AI Automation"
+    ],
+    "Cyber Security": [
+        "Cyber Security",
+        "Ethical Hacking",
+        "Network Security",
+        "Web Security"
+    ],
+    "Programming": [
+        "Programming Basics",
+        "Algorithms",
+        "OOP Concepts",
+        "Problem Solving"
+    ],
+    "Laravel": [
+        "Laravel Basics",
+        "Laravel API",
+        "Laravel Authentication",
+        "Advanced Laravel"
+    ],
+    "React JS": [
+        "React Basics",
+        "React Hooks",
+        "Redux Toolkit",
+        "Next.js"
+    ],
+    "PHP": [
+        "PHP Basics",
+        "Advanced PHP",
+        "PHP MVC",
+        "PHP OOP"
+    ],
+    "JavaScript": [
+        "JavaScript Basics",
+        "ES6",
+        "DOM Manipulation",
+        "Async JS"
+    ],
+    "HTML & CSS": [
+        "HTML Basics",
+        "CSS Basics",
+        "Responsive Design",
+        "Flexbox & Grid"
+    ],
+    "Database": [
+        "MySQL",
+        "SQL Queries",
+        "MongoDB",
+        "Database Design"
+    ],
+    "Linux": [
+        "Linux Basics",
+        "Linux CLI",
+        "Shell Scripting",
+        "Linux Admin"
+    ],
+    "DevOps": [
+        "Docker",
+        "Kubernetes",
+        "CI/CD",
+        "DevOps Basics"
+    ],
+    "Cloud Computing": [
+        "AWS",
+        "Azure",
+        "Google Cloud",
+        "Cloud Infrastructure"
+    ],
+    "Mobile Development": [
+        "Flutter",
+        "React Native",
+        "Android Kotlin",
+        "iOS Basics"
+    ],
+    "Node JS": [
+        "Node Basics",
+        "Express JS",
+        "REST API",
+        "Node Authentication"
+    ],
+    "Python": [
+        "Python Basics",
+        "Advanced Python",
+        "Automation",
+        "Data Science"
+    ],
+    "Java": [
+        "Java Basics",
+        "Spring Boot",
+        "Advanced Java",
+        "Java OOP"
+    ],
+    "C++": [
+        "C++ Basics",
+        "Advanced C++",
+        "STL",
+        "OOP in C++"
+    ],
+    "Data Structures": [
+        "Arrays",
+        "Linked List",
+        "Trees",
+        "Graphs"
+    ],
+    "Machine Learning": [
+        "ML Basics",
+        "Deep Learning",
+        "Neural Networks",
+        "Data Analysis"
+    ],
+    "UI/UX Design": [
+        "UI Design",
+        "UX Research",
+        "Figma",
+        "Wireframing"
+    ],
+    "Web Development": [
+        "Frontend",
+        "Backend",
+        "Full Stack",
+        "Responsive Apps"
+    ],
+    "API Development": [
+        "REST API",
+        "Laravel API",
+        "Node API",
+        "API Security"
+    ],
+    "Networking": [
+        "Networking Basics",
+        "CCNA",
+        "TCP/IP",
+        "Network Troubleshooting"
+    ],
+    "Ethical Hacking": [
+        "Penetration Testing",
+        "Kali Linux",
+        "Bug Bounty",
+        "Security Testing"
+    ],
+    "Indian Constitution": [
+        "Constitution Basics",
+        "Fundamental Rights",
+        "Judiciary",
+        "Articles"
+    ]
+}

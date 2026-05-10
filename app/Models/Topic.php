@@ -54,21 +54,5 @@ class Topic extends Model
         return $this->hasMany(UserAttempt::class);
     }
 
-    public function translations(): HasMany
-    {
-        return $this->hasMany(TopicTranslation::class);
-    }
 
-    public function getNameAttribute(): string
-    {
-        return $this->translations()->where('locale', app()->getLocale())->value('name')
-            ?? $this->translations()->where('locale', config('app.fallback_locale', 'en'))->value('name')
-            ?? '';
-    }
-
-    public function getInstructionsAttribute(): ?string
-    {
-        return $this->translations()->where('locale', app()->getLocale())->value('instructions')
-            ?? $this->translations()->where('locale', config('app.fallback_locale', 'en'))->value('instructions');
-    }
 }

@@ -5,7 +5,7 @@
         $routeName = 'enrollments';
     @endphp
     <div class="seperator-header layout-top-spacing">
-        <a href="{{ route($routeName.'.create') }}">
+        <a href="{{ route($routeName . '.create') }}">
             <h4 class="">Add {{ Str::headline($name) }}</h4>
         </a>
     </div>
@@ -19,7 +19,7 @@
                         <h6 class="card-title fw-bold">All {{ Str::title($name) }}</h6>
 
                         <div class="table-responsive">
-                             {{ $dataTable->table() }}
+                            {{ $dataTable->table() }}
                         </div>
                     </div>
                 </div>
@@ -30,9 +30,6 @@
 
     @section('script')
         {!! $dataTable->scripts() !!}
-          <x-scripts.common-table-actions
-          :delete-route="route($name . '.delete')"
-        :status-route="route($name . '.status')"
-    />
+        <x-scripts.common-table-actions :delete-route="route($routeName . '.delete')"  />
     @stop
 </x-dashboard-layout>

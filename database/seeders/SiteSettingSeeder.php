@@ -15,8 +15,8 @@ class SiteSettingSeeder extends Seeder
         DB::table('site_settings')->insert([
             'logo' => '',
             'favicon' => '',
-            'site_title' => 'India Health Care',
-            'app_name' => 'India Health Care',
+            'site_title' => 'Quiz System',
+            'app_name' => 'Quiz System',
             'phone' => '',
             'email' => '',
         ]);

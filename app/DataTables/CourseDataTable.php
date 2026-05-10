@@ -10,39 +10,59 @@ use Yajra\DataTables\Services\DataTable;
 
 class CourseDataTable extends DataTable
 {
+    public const BADGE = [
+        'success',
+        'secondary',
+        'warning',
+        'primary',
+    ];
+
     public function dataTable(QueryBuilder $query): EloquentDataTable
     {
+
+
         return (new EloquentDataTable($query))
-            ->setRowClass(fn ($row) => 'row-'.$row->id)
+
+            ->setRowClass(fn($row) => 'row-' . $row->id)
+            ->addColumn('image_view', function ($row) {
+                $imagePath = $row->image ? asset($row->image) : asset('upload/no_image.jpg'); // Fallback to a default image if $row->image is null
+                return '<img src="' . $imagePath . '" alt="' . $row->slug . '" width="50" height="50">';
+            })
+            ->addColumn('category_name', function ($row) {
+                $badge = BADGE[array_rand(self::BADGE)];
+                return '<span class="badge badge-light-' . $badge . '">'
+                    . optional($row->category)->name
+                    . '</span>';
+            })
             ->addColumn('status', function ($row) {
-                $name = 'course';
+                $name = 'courses';
                 $badge = $row->status == 1 ? 'success' : 'danger';
                 $statusText = $row->status == 1 ? 'Active' : 'Deactive';
 
                 return '<button type="button"
-                            onClick="statusFunction('.$row->id.', \''.$name.'\')"
-                            class="shadow-none badge badge-light-'.$badge.' warning changestatus'.$row->id.' bs-tooltip"
-                            data-toggle="tooltip" data-placement="top" title="Status">'.$statusText.'</button>';
+                            onClick="statusFunction(' . $row->id . ', \'' . $name . '\')"
+                            class="shadow-none badge badge-light-' . $badge . ' warning changestatus' . $row->id . ' bs-tooltip"
+                            data-toggle="tooltip" data-placement="top" title="Status">' . $statusText . '</button>';
             })
             ->addColumn('action', function ($row) {
-                $name = 'course';
-                $edit = route('course.edit', $row->id);
+                $name = 'courses';
+                $edit = route('courses.edit', $row->id);
 
-                return '<a href="'.$edit.'" class="action-btn btn-edit bs-tooltip me-2" data-toggle="tooltip" title="Edit">
+                return '<a href="' . $edit . '" class="action-btn btn-edit bs-tooltip me-2" data-toggle="tooltip" title="Edit">
                             <i data-feather="edit"></i>
                         </a>
-                        <a href="javascript:void(0)" onClick="deleteFunction('.$row->id.', \''.$name.'\')"
-                           class="action-btn btn-edit bs-tooltip delete'.$row->id.'" data-toggle="tooltip" title="Delete">
+                        <a href="javascript:void(0)" onClick="deleteFunction(' . $row->id . ', \'' . $name . '\')"
+                           class="action-btn btn-edit bs-tooltip delete' . $row->id . '" data-toggle="tooltip" title="Delete">
                             <i data-feather="trash-2"></i>
                         </a>';
             })
-            ->rawColumns(['action', 'status'])
+            ->rawColumns(['action', 'status', 'category_name', 'image_view'])
             ->setRowId('id');
     }
 
     public function query(Course $model): QueryBuilder
     {
-        return $model->newQuery();
+        return $model->with('category')->newQuery();
     }
 
     public function html()
@@ -79,7 +99,8 @@ class CourseDataTable extends DataTable
     {
         return [
             Column::make('id')->title('Id'),
-            Column::make('category_id')->title('Category Id'),
+            Column::make('image_view')->title('Image'),
+            Column::make('category_name')->title('Category'),
             Column::make('slug')->title('Slug'),
             Column::make('image')->title('Image'),
             Column::computed('status'),

@@ -13,6 +13,7 @@ return new class extends Migration
     {
         Schema::create('topics', function (Blueprint $table) {
             $table->id();
+            $table->string('name', 255)->unique();
             $table->foreignId('series_id')->constrained('series');
             $table->string('slug', 255)->unique();
             $table->integer('duration_minutes')->unsigned();

@@ -7,9 +7,9 @@
 
             </div>
             <div class="display-2 text-center">
-                <img src="{{ asset($template->logo) }}" alt="{{ $template->site_title }}">
+                {{-- <img src="{{ asset($template->logo) }}" alt="{{ $template->site_title }}"> --}}
                 {{ $template->site_title }}</div>
-               
+
         </div>
 
     </div>

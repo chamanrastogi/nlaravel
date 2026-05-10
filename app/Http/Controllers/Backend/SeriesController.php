@@ -4,21 +4,20 @@ namespace App\Http\Controllers\Backend;
 
 use App\DataTables\SeriesDataTable;
 use App\Http\Controllers\Controller;
+use App\Models\Category;
+use App\Models\Course;
 use App\Models\Series;
-use App\Traits\CommonTrait;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Carbon\Carbon;
 
 class SeriesController extends Controller
 {
-    use CommonTrait;
-
     /**
      * Display a listing of the resource.
      */
     public function index(SeriesDataTable $dataTable)
     {
-        $data = Series::get();
-
         return $dataTable->render('backend.series.all_series');
     }
 
@@ -27,7 +26,11 @@ class SeriesController extends Controller
      */
     public function create()
     {
-        return view('backend.series.add_series');
+        $categories = Category::where('status', true)->pluck('name', 'id');
+
+        $courses = Course::where('status', true)->pluck('name', 'id');
+
+        return view('backend.series.add_series', compact('categories', 'courses'));
     }
 
     /**
@@ -35,20 +38,31 @@ class SeriesController extends Controller
      */
     public function store(Request $request)
     {
+
         $validated = $request->validate([
-            'name' => 'required',
+            'course_id' => 'required',
+            'name' => 'required|unique:series|max:200',
+            'price' => 'required|numeric|min:0',
+            'starts_at' => 'required',
+            'ends_at' => 'required',
         ]);
 
         Series::create([
-            'name' => $request->name,
+            'name'       => $request->name,
+            'slug'       => Str::slug($request->name),
+            'course_id'  => $request->course_id,
+            'price'      => $request->price ?? 0,
+            'sale_price' => $request->sale_price ?? 0,
+            'is_free'    => $request->is_free ?? 0,
+            'status'     => $request->status ?? 1,
+            'starts_at'  => $request->starts_at,
+            'ends_at'    => $request->ends_at,
         ]);
 
-        $notification = [
+        return redirect()->back()->with([
             'message' => 'Series Added Successfully',
             'alert-type' => 'success',
-        ];
-
-        return redirect()->back()->with($notification);
+        ]);
     }
 
     /**
@@ -56,7 +70,11 @@ class SeriesController extends Controller
      */
     public function edit(Series $series)
     {
-        return view('backend.series.edit_series', compact('series'));
+        $categories = Category::where('status', true)->pluck('name', 'id');
+
+        $courses = Course::where('status', true)->pluck('name', 'id');
+
+        return view('backend.series.edit_series', compact('series', 'categories', 'courses'));
     }
 
     /**
@@ -64,16 +82,30 @@ class SeriesController extends Controller
      */
     public function update(Request $request, Series $series)
     {
-        $series->update([
-            'name' => $request->name,
+        $validated = $request->validate([
+            'name'      => 'required|string|max:255',
+            'course_id' => 'required|exists:courses,id',
+            'price' => 'required|numeric|min:0',
+            'starts_at' => 'required',
+            'ends_at' => 'required',
         ]);
 
-        $notification = [
+        $series->update([
+            'name'       => $request->name,
+            'slug'       => Str::slug($request->name),
+            'course_id'  => $request->course_id,
+            'price'      => $request->price ?? 0,
+            'sale_price' => $request->sale_price ?? 0,
+            'is_free'    => $request->is_free ?? 0,
+            'status'     => $request->status ?? 1,
+            'starts_at'  => $request->starts_at,
+            'ends_at'    => $request->ends_at,
+        ]);
+
+        return redirect()->back()->with([
             'message' => 'Series Updated Successfully',
             'alert-type' => 'success',
-        ];
-
-        return redirect()->back()->with($notification);
+        ]);
     }
 
     /**
@@ -83,11 +115,20 @@ class SeriesController extends Controller
     {
         $series->delete();
 
-        $notification = [
+        return redirect()->back()->with([
             'message' => 'Series Deleted Successfully',
             'alert-type' => 'success',
-        ];
-
-        return redirect()->back()->with($notification);
+        ]);
+    }
+     public function ajaxCourses(Request $request)
+    {
+        $option = '';
+        $category_id = $request->category_id;
+        $courses = Course::where('status', true)->where('category_id', $category_id)->get();
+        $option .= '<option value="">-Select Courses-</option>';
+        foreach ($courses as $cor) {
+            $option .= '<option value="' . $cor->id . '">' . $cor->name . '</option>';
+        }
+        return $option;
     }
 }

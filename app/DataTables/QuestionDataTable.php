@@ -10,12 +10,18 @@ use Yajra\DataTables\Services\DataTable;
 
 class QuestionDataTable extends DataTable
 {
+     public const BADGE = [
+        'success',
+        'secondary',
+        'warning',
+        'primary',
+    ];
     public function dataTable(QueryBuilder $query): EloquentDataTable
     {
         return (new EloquentDataTable($query))
             ->setRowClass(fn ($row) => 'row-'.$row->id)
             ->addColumn('status', function ($row) {
-                $name = 'question';
+                $name = 'questions';
                 $badge = $row->status == 1 ? 'success' : 'danger';
                 $statusText = $row->status == 1 ? 'Active' : 'Deactive';
 
@@ -24,9 +30,19 @@ class QuestionDataTable extends DataTable
                             class="shadow-none badge badge-light-'.$badge.' warning changestatus'.$row->id.' bs-tooltip"
                             data-toggle="tooltip" data-placement="top" title="Status">'.$statusText.'</button>';
             })
+            ->addColumn('quetype_name', function ($row) {
+                 $badge = BADGE[array_rand(self::BADGE)];
+                return '<span class="badge badge-light-' . $badge . '">'
+                    . optional($row->queType)->name
+                    . '</span>';
+            })
+             ->addColumn('image', function ($row) {
+                $imagePath = $row->image ? asset($row->image) : asset('upload/no_image.jpg'); // Fallback to a default image if $row->image is null
+                return '<img src="' . $imagePath . '" alt="' . $row->name . '" width="50" height="50">';
+            })
             ->addColumn('action', function ($row) {
-                $name = 'question';
-                $edit = route('question.edit', $row->id);
+                $name = 'questions';
+                $edit = route('questions.edit', $row->id);
 
                 return '<a href="'.$edit.'" class="action-btn btn-edit bs-tooltip me-2" data-toggle="tooltip" title="Edit">
                             <i data-feather="edit"></i>
@@ -36,13 +52,13 @@ class QuestionDataTable extends DataTable
                             <i data-feather="trash-2"></i>
                         </a>';
             })
-            ->rawColumns(['action', 'status'])
+            ->rawColumns(['action', 'status','quetype_name','image'])
             ->setRowId('id');
     }
 
     public function query(Question $model): QueryBuilder
     {
-        return $model->newQuery();
+        return $model->with('topic:id,name', 'queType:id,name')->newQuery();
     }
 
     public function html()
@@ -79,14 +95,12 @@ class QuestionDataTable extends DataTable
     {
         return [
             Column::make('id')->title('Id'),
-            Column::make('topic_id')->title('Topic Id'),
-            Column::make('que_type_id')->title('Que Type Id'),
+            Column::make('topic.name')->title('Topic'),
+            Column::make('quetype_name')->title('Question Type'),
+            Column::make('name')->title('Name'),
             Column::make('image')->title('Image'),
             Column::make('marks')->title('Marks'),
-            Column::make('negative_marks')->title('Negative Marks'),
-            Column::make('correct_option')->title('Correct Option'),
-            Column::make('shuffle_options')->title('Shuffle Options'),
-            Column::make('difficulty')->title('Difficulty'),
+
             Column::computed('status'),
             Column::computed('action')->exportable(false)->printable(false)->width(60)->addClass('text-center'),
         ];

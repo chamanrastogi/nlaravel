@@ -46,58 +46,5 @@ class Question extends Model
         return $this->hasMany(UserAnswer::class);
     }
 
-    public function translations(): HasMany
-    {
-        return $this->hasMany(QuestionTranslation::class);
-    }
 
-    public function getQuestionTextAttribute(): string
-    {
-        return $this->translations()->where('locale', app()->getLocale())->value('question_text')
-            ?? $this->translations()->where('locale', config('app.fallback_locale', 'en'))->value('question_text')
-            ?? '';
-    }
-
-    public function getOption1Attribute(): ?string
-    {
-        return $this->translations()->where('locale', app()->getLocale())->value('option_1')
-            ?? $this->translations()->where('locale', config('app.fallback_locale', 'en'))->value('option_1');
-    }
-
-    // Similarly for option2, option3, option4, option5, solution, hint
-    public function getOption2Attribute(): ?string
-    {
-        return $this->translations()->where('locale', app()->getLocale())->value('option_2')
-            ?? $this->translations()->where('locale', config('app.fallback_locale', 'en'))->value('option_2');
-    }
-
-    public function getOption3Attribute(): ?string
-    {
-        return $this->translations()->where('locale', app()->getLocale())->value('option_3')
-            ?? $this->translations()->where('locale', config('app.fallback_locale', 'en'))->value('option_3');
-    }
-
-    public function getOption4Attribute(): ?string
-    {
-        return $this->translations()->where('locale', app()->getLocale())->value('option_4')
-            ?? $this->translations()->where('locale', config('app.fallback_locale', 'en'))->value('option_4');
-    }
-
-    public function getOption5Attribute(): ?string
-    {
-        return $this->translations()->where('locale', app()->getLocale())->value('option_5')
-            ?? $this->translations()->where('locale', config('app.fallback_locale', 'en'))->value('option_5');
-    }
-
-    public function getSolutionAttribute(): ?string
-    {
-        return $this->translations()->where('locale', app()->getLocale())->value('solution')
-            ?? $this->translations()->where('locale', config('app.fallback_locale', 'en'))->value('solution');
-    }
-
-    public function getHintAttribute(): ?string
-    {
-        return $this->translations()->where('locale', app()->getLocale())->value('hint')
-            ?? $this->translations()->where('locale', config('app.fallback_locale', 'en'))->value('hint');
-    }
 }

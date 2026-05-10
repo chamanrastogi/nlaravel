@@ -1,70 +1,56 @@
-@props(['isEdit' => false, 'series' => null])
+@props(['isEdit' => false, 'series' => null, 'categories' => [], 'courses' => []])
 
-<x-form.form
-    :route="$isEdit ? route('series.update', $series) : route('series.store')"
-    :method="$isEdit ? 'PUT' : 'POST'"
-    :isEdit="$isEdit"
->
-    {{-- Auto-generated form fields --}}
-    {{-- Course Id Input --}}
-        <div class="col-lg-4 mb-3">
-            <x-form.input-label for="course_id" value="Course Id" />
-            <x-form.text-input name="course_id" :value="old('course_id', $series?->course_id)" required placeholder="Course Id" />
-            <x-form.input-error :messages="$errors->get('course_id')" class="pt-3" />
+<x-form.form :route="$isEdit ? route('series.update', $series) : route('series.store')" :method="$isEdit ? 'PUT' : 'POST'" :isEdit="$isEdit">
+    <div class="row mb-2">
+        <div class="col-6">
+            <div class="mb-3">
+                <x-form.input-label for="category_id" value="Category" />
+                <x-form.select name="category_id"  id="cats" :options="$categories" :selected="$series?->course?->category?->id ?? null" placeholder="Select Category" />
+                <x-form.input-error :messages="$errors->get('category_id')" class="pt-3" />
+            </div>
         </div>
-
-{{-- Slug Input --}}
-        <div class="col-lg-4 mb-3">
-            <x-form.input-label for="slug" value="Slug" />
-            <x-form.text-input name="slug" :value="old('slug', $series?->slug)" required placeholder="Slug" />
-            <x-form.input-error :messages="$errors->get('slug')" class="pt-3" />
+        <div class="col-6">
+            <div class="mb-3">
+                <x-form.input-label for="course_id" value="Course Name" />
+                <x-form.select name="course_id" id="course"  :options="$series? $courses : []" :selected="$series?->course_id ?? null" placeholder="Select Cources" />
+                <x-form.input-error :messages="$errors->get('course_id')" class="pt-3" />
+            </div>
         </div>
+    </div>
 
-{{-- Price Input --}}
-        <div class="col-lg-4 mb-3">
+    <div class="row mb-2">
+        <div class="col-6">
+            <x-form.input-label for="name" value="Name" />
+            <x-form.text-input name="name" :value="old('name', $series?->name)" required placeholder="Name" />
+            <x-form.input-error :messages="$errors->get('name')" class="pt-3" />
+        </div>
+        <div class="col-6">
             <x-form.input-label for="price" value="Price" />
-            <x-form.text-input name="price" :value="old('price', $series?->price)" required placeholder="Price" />
+            <x-form.text-input  name="price" :value="old('price', $series?->price)" required placeholder="Price" />
             <x-form.input-error :messages="$errors->get('price')" class="pt-3" />
         </div>
+    </div>
 
-{{-- Is Free Input --}}
-        <div class="col-lg-4 mb-3">
-            <x-form.input-label for="is_free" value="Is Free" />
-            <x-form.checkbox name="is_free" label="Is Free" :checked="old('is_free', $series?->is_free ?? 0) == 1" />
-            <x-form.input-error :messages="$errors->get('is_free')" class="pt-3" />
+   <div class="row mb-2">
+        <div class="col-6">
+            <x-form.input-label for="start" value="Start Date" />
+            <x-form.text-input name="start" :value="old('start', isset($series) ? Carbon\Carbon::parse($series->start)->format('d-m-Y') : Carbon\Carbon::now()->format('d-m-Y'))" id="datestart" required placeholder="Start date" />
+            <x-form.input-error :messages="$errors->get('start')" class="pt-3" />
         </div>
-
-{{-- Sale Price Input --}}
-        <div class="col-lg-4 mb-3">
-            <x-form.input-label for="sale_price" value="Sale Price" />
-            <x-form.text-input name="sale_price" :value="old('sale_price', $series?->sale_price)" placeholder="Sale Price" />
-            <x-form.input-error :messages="$errors->get('sale_price')" class="pt-3" />
+        <div class="col-6">
+            <x-form.input-label for="end" value="End Date" />
+            <x-form.text-input name="end" :value="old('end', isset($series) ? Carbon\Carbon::parse($series->end)->format('d-m-Y') : Carbon\Carbon::now()->format('d-m-Y'))" id="dateend" required placeholder="End date" />
+            <x-form.input-error :messages="$errors->get('end')" class="pt-3" />
         </div>
-
-{{-- Starts At Input --}}
-        <div class="col-lg-4 mb-3">
-            <x-form.input-label for="starts_at" value="Starts At" />
-            <x-form.text-input name="starts_at" :value="old('starts_at', $series?->starts_at)" placeholder="Starts At" />
-            <x-form.input-error :messages="$errors->get('starts_at')" class="pt-3" />
+    </div>
+    <div class="row mb-2">
+        <div class="col-12">
+            <x-form.input-label for="text" value="Description" />
+            <x-form.textarea name="text" :value="old('text', $series?->text)" rows="2" placeholder="Short Description" />
+            <x-form.input-error :messages="$errors->get('text')" class="pt-3" />
         </div>
-
-{{-- Ends At Input --}}
-        <div class="col-lg-4 mb-3">
-            <x-form.input-label for="ends_at" value="Ends At" />
-            <x-form.text-input name="ends_at" :value="old('ends_at', $series?->ends_at)" placeholder="Ends At" />
-            <x-form.input-error :messages="$errors->get('ends_at')" class="pt-3" />
-        </div>
-
-{{-- Status Input --}}
-        <div class="col-lg-4 mb-3">
-            <x-form.input-label for="status" value="Status" />
-            <x-form.checkbox name="status" label="Status" :checked="old('status', $series?->status ?? 0) == 1" />
-            <x-form.input-error :messages="$errors->get('status')" class="pt-3" />
-        </div>
-
-
-
+    </div>
     <x-form.button type="submit">
-        {{ $isEdit ? 'Update Series' : 'Create Series' }}
+        {{ $isEdit ? 'Update' : 'Submit' }}
     </x-form.button>
 </x-form.form>

@@ -12,17 +12,24 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('questions', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('topic_id')->constrained('topics');
-            $table->foreignId('que_type_id')->constrained('que_types');
-            $table->string('image', 255)->nullable();
-            $table->decimal('marks', 8, 2);
-            $table->decimal('negative_marks', 8, 2)->default(0);
-            $table->integer('correct_option')->nullable()->unsigned();
-            $table->boolean('shuffle_options')->default(false);
-            $table->string('difficulty', 50)->nullable();
-            $table->boolean('status')->default(true);
-            $table->timestamps();
+            $table->id('id');
+            $table->integer('topic_id');
+            $table->integer('que_type_id');
+            $table->string('name');
+            $table->string('image');
+            $table->mediumText('text')->nullable();
+            $table->integer('marks');
+            $table->string('ans1',500);
+            $table->string('ans2');
+            $table->string('ans3');
+            $table->string('ans4');
+            $table->string('rt')->nullable();
+            $table->string('rt1')->nullable();
+            $table->string('rt2')->nullable();
+            $table->text('solution')->nullable();
+            $table->boolean('status')->default(0);
+            $table->timestamp('created_at')->useCurrent();
+            $table->timestamp('updated_at')->useCurrent();
             $table->softDeletes();
         });
     }
