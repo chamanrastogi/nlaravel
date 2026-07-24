@@ -77,28 +77,29 @@ function rolecheck($id)
     // echo $id;
     return $roles[$re];
 }
-function breadcrumb()
+function breadcrumb(): string
 {
+    $segments = request()->segments();
 
-    if (Route::getCurrentRoute()->uri == 'admin/dashboard') {
-        $url = 'Home';
-    } else {
-        $n = explode('/', Route::getCurrentRoute()->uri);
-        // dd($n );
-        if (count($n) == 2) {
-            $url = 'Show '.ucfirst(Str::headline(ucfirst($n[1])));
-        } elseif (count($n) == 3 || count($n) == 5) {
-            $url = ucfirst($n[2]).' '.ucfirst(Str::headline(ucfirst($n[1])));
-        } else {
-            if ($n[2] === 'admin') {
-                $url = ucfirst($n[1]).' '.ucfirst(Str::headline(ucfirst($n[2])));
-            } else {
-                $url = ucfirst($n[3]).' '.ucfirst(Str::headline(ucfirst($n[1])));
-            }
-        }
+    // admin/dashboard
+    if ($segments === ['admin', 'dashboard']) {
+        return 'Home';
     }
 
-    return $url;
+    $resource = $segments[1] ?? '';
+    $action = $segments[2] ?? 'index';
+
+    $resource = Str::headline(str_replace('-', ' ', $resource));
+
+    return match ($action) {
+        'create' => "Create {$resource}",
+        'edit'   => "Edit {$resource}",
+        'show'   => "View {$resource}",
+        'index'  => "{$resource} List",
+        default  => is_numeric($action)
+            ? "View {$resource}"
+            : Str::headline($action) . " {$resource}",
+    };
 }
 
 function urlgen($id)
