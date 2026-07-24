@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
-use App\Models\ImagePresets;
+use App\Models\ImagePreset;
 use App\Models\SiteSetting;
 use App\Models\SmtpSetting;
 use App\Traits\ImageGenTrait;
@@ -22,8 +22,8 @@ class SettingController extends Controller
 
     public function __construct()
     {
-        $this->image_preset = ImagePresets::whereIn('id', [1])->get();
-        $this->image_preset_main = ImagePresets::find(14);
+        $this->image_preset = ImagePreset::whereIn('id', [1])->get();
+        $this->image_preset_main = ImagePreset::find(14);
     }
 
     public function SmtpSetting()

@@ -19,8 +19,12 @@ class UsersDataTable extends DataTable
     {
         return (new EloquentDataTable($query))
 
-            ->setRowClass(fn ($row) => 'users-'.$row->id)
-            // STATUS BADGE (boolean: 0/1)
+            ->setRowClass(fn ($row) => 'User-'.$row->id)
+            ->addColumn('checkbox', function ($row) {
+                return '<span class="form-check form-check-primary">
+                            <input class="form-check-input mixed_child" value="'.$row->id.'" type="checkbox">
+                        </span>';
+            })
 
             ->addColumn('image', function (User $user) {
                 $img = ! empty($user->photo) || file_exists(asset($user->photo)) ? asset($user->photo) : url('upload/no_image.jpg');
@@ -89,7 +93,7 @@ class UsersDataTable extends DataTable
                 return $html;
             })
 
-            ->rawColumns(['image', 'status', 'role', 'action'])
+            ->rawColumns(['checkbox', 'image', 'status', 'role', 'action'])
             ->setRowId('id');
     }
 
@@ -116,7 +120,12 @@ class UsersDataTable extends DataTable
                 'serverSide' => true,
                 'pageLength' => 10,
                 'lengthMenu' => [10, 25, 50, 100],
-                'drawCallback' => 'function() { feather.replace(); }',
+                'drawCallback' => 'function() {
+                    feather.replace();
+                    $("#select-all").on("click", function() {
+                        $(".mixed_child").prop("checked", this.checked);
+                    });
+                }',
 
                 'dom' => "<'dt--top-section'<'row'
                     <'col-md-6'lB>
@@ -154,6 +163,12 @@ class UsersDataTable extends DataTable
     public function getColumns(): array
     {
         return [
+            Column::computed('checkbox')
+                ->title('<input type="checkbox" id="select-all" class="form-check-input">')
+                ->exportable(false)
+                ->printable(false)
+                ->width(10)
+                ->addClass('text-center'),
             Column::make('id'),
             Column::computed('image')->title('Avatar'),
             Column::make('name'),

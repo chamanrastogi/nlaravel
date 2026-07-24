@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\ImagePresets;
+use App\Models\ImagePreset;
 use App\Models\User;
 use App\Traits\ImageGenTrait;
 use Illuminate\Auth\Events\Registered;
@@ -26,8 +26,8 @@ class UserController extends Controller
 
     public function __construct()
     {
-        $this->image_preset = ImagePresets::whereIn('id', [2])->get();
-        $this->image_preset_main = ImagePresets::find(3);
+        $this->image_preset = ImagePreset::whereIn('id', [2])->get();
+        $this->image_preset_main = ImagePreset::find(3);
     }
 
     public function Index()

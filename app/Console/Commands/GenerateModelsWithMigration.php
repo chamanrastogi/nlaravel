@@ -164,7 +164,14 @@ class GenerateModelsWithMigration extends Command
             return;
         }
 
-        $columns = [];
+        $columns = [
+            "            Column::computed('checkbox')
+                ->title('<input type=\"checkbox\" id=\"select-all\" class=\"form-check-input\">')
+                ->exportable(false)
+                ->printable(false)
+                ->width(10)
+                ->addClass('text-center'),",
+        ];
         foreach ($fields as $name => $field) {
             if (in_array($name, ['status', 'action'], true)) {
                 continue;

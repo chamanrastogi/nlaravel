@@ -21,6 +21,12 @@
                         <div class="table-responsive">
                              {{ $dataTable->table() }}
                         </div>
+                          <div class="ms-3">
+                                    <button id="deleteall" onClick="deleteAllFunction({{$routeName}})"
+                                        class="btn btn-danger mb-2 me-4">
+                                        <span class="btn-text-inner">Delete Selected</span>
+                                    </button>
+                                </div>
                     </div>
                 </div>
             </div>

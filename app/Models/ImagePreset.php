@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-class ImagePresets extends Model
+class ImagePreset extends Model
 {
     public $timestamps = false;
 

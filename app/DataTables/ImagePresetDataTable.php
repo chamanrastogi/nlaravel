@@ -2,14 +2,14 @@
 
 namespace App\DataTables;
 
-use App\Models\ImagePresets;
+use App\Models\ImagePreset;
 use Illuminate\Database\Eloquent\Builder as QueryBuilder;
 use Illuminate\Support\Str;
 use Yajra\DataTables\EloquentDataTable;
 use Yajra\DataTables\Html\Column;
 use Yajra\DataTables\Services\DataTable;
 
-class ImagePresetsDataTable extends DataTable
+class ImagePresetDataTable extends DataTable
 {
     /**
      * Build the DataTable class.
@@ -20,17 +20,22 @@ class ImagePresetsDataTable extends DataTable
     {
         return (new EloquentDataTable($query))
             ->setRowClass(function ($row) {
-                return 'country-'.$row->id;
+                return 'ImagePreset-'.$row->id;
+            })
+            ->addColumn('checkbox', function ($row) {
+                return '<span class="form-check form-check-primary">
+                            <input class="form-check-input mixed_child" value="'.$row->id.'" type="checkbox">
+                        </span>';
             })
             ->addColumn('code', function ($row) {
                 $name = Str::headline($row->name);
 
                 return $name;
             })
-            ->addColumn('action', 'imagepresets.action')
+            ->addColumn('action', 'ImagePreset.action')
 
             ->addColumn('status', function ($row) {
-                $name = 'imagepresets';
+                $name = 'ImagePreset';
                 $badge = $row->status == 1 ? 'danger' : 'success';
                 $status = $row->status == 0 ? 'Active' : 'Deactive';
 
@@ -42,7 +47,7 @@ class ImagePresetsDataTable extends DataTable
             })
             // Action column (edit + delete only)
             ->addColumn('action', function ($row) {
-                $name = 'imagepresets';
+                $name = 'ImagePreset';
                 $edit = route('image_preset.edit', $row->id);
 
                 return
@@ -60,7 +65,7 @@ class ImagePresetsDataTable extends DataTable
                         <i data-feather="trash-2"></i>
                     </a>';
             })
-            ->rawColumns(['code', 'action', 'status'])
+            ->rawColumns(['checkbox', 'code', 'action', 'status'])
             ->setRowId('id');
     }
 
@@ -69,7 +74,7 @@ class ImagePresetsDataTable extends DataTable
      *
      * @return QueryBuilder<ImagePreset>
      */
-    public function query(ImagePresets $model): QueryBuilder
+    public function query(ImagePreset $model): QueryBuilder
     {
         return $model->newQuery();
     }
@@ -89,7 +94,12 @@ class ImagePresetsDataTable extends DataTable
                 'serverSide' => true,
                 'pageLength' => 10,
                 'lengthMenu' => [10, 25, 50, 100],
-                'drawCallback' => 'function() { feather.replace(); }',
+                'drawCallback' => 'function() {
+                    feather.replace();
+                    $("#select-all").on("click", function() {
+                        $(".mixed_child").prop("checked", this.checked);
+                    });
+                }',
 
                 'dom' => "<'dt--top-section'<'row'
                     <'col-md-6'lB>
@@ -127,6 +137,12 @@ class ImagePresetsDataTable extends DataTable
     public function getColumns(): array
     {
         return [
+            Column::computed('checkbox')
+                ->title('<input type="checkbox" id="select-all" class="form-check-input">')
+                ->exportable(false)
+                ->printable(false)
+                ->width(10)
+                ->addClass('text-center'),
             Column::make('id'),
             Column::make('name')->title('Name'),
             Column::computed('code')->title('Code name'),
@@ -146,6 +162,6 @@ class ImagePresetsDataTable extends DataTable
      */
     protected function filename(): string
     {
-        return 'ImagePresets_'.date('YmdHis');
+        return 'ImagePreset_'.date('YmdHis');
     }
 }

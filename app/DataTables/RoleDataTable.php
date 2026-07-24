@@ -20,7 +20,12 @@ class RoleDataTable extends DataTable
     {
         return (new EloquentDataTable($query))
             ->setRowClass(function ($row) {
-                return 'role-'.$row->id;
+                return 'Role-'.$row->id;
+            })
+            ->addColumn('checkbox', function ($row) {
+                return '<span class="form-check form-check-primary">
+                            <input class="form-check-input mixed_child" value="'.$row->id.'" type="checkbox">
+                        </span>';
             })
             ->addColumn('status', function ($row) {
                 $name = 'roles';
@@ -53,7 +58,7 @@ class RoleDataTable extends DataTable
                         <i data-feather="trash-2"></i>
                     </a>';
             })
-            ->rawColumns(['action'])
+            ->rawColumns(['checkbox', 'action'])
             ->setRowId('id');
     }
 
@@ -82,7 +87,12 @@ class RoleDataTable extends DataTable
                 'serverSide' => true,
                 'pageLength' => 10,
                 'lengthMenu' => [10, 25, 50, 100],
-                'drawCallback' => 'function() { feather.replace(); }',
+                'drawCallback' => 'function() {
+                    feather.replace();
+                    $("#select-all").on("click", function() {
+                        $(".mixed_child").prop("checked", this.checked);
+                    });
+                }',
 
                 'dom' => "<'dt--top-section'<'row'
                     <'col-md-6'lB>
@@ -120,7 +130,12 @@ class RoleDataTable extends DataTable
     public function getColumns(): array
     {
         return [
-
+            Column::computed('checkbox')
+                ->title('<input type="checkbox" id="select-all" class="form-check-input">')
+                ->exportable(false)
+                ->printable(false)
+                ->width(10)
+                ->addClass('text-center'),
             Column::make('id'),
             Column::make('name'),
             Column::computed('action')

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
-use App\Models\ImagePresets;
+use App\Models\ImagePreset;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 
@@ -32,7 +32,7 @@ final class ImagePresetSeeder extends Seeder
         ];
 
         foreach ($presets as $preset) {
-            ImagePresets::updateOrCreate(
+            ImagePreset::updateOrCreate(
                 ['name' => $preset['name']], // unique constraint
                 [
                     'width'      => $preset['width'],

@@ -7,7 +7,7 @@ use App\Http\Controllers\Auth\EmailVerificationNotificationController;
 use App\Http\Controllers\Auth\EmailVerificationPromptController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\VerifyEmailController;
-use App\Http\Controllers\Backend\ImagePresetsController;
+use App\Http\Controllers\Backend\ImagePresetController;
 use App\Http\Controllers\Backend\RoleController;
 use App\Http\Controllers\Backend\SettingController;
 use App\Http\Controllers\Backend\UserRoleController;
@@ -31,9 +31,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
     });
 
     // Image Preset All Routes
-    Route::resource('image_preset', ImagePresetsController::class)->middleware('can:image_preset.index, image_preset.create, image_preset.update');
-    Route::post('/image_preset/status', [ImagePresetsController::class, 'StatusUpdate'])->middleware('can:image_preset.status')->name('image_preset.status');
-    Route::post('/image_preset/delete', [ImagePresetsController::class, 'Delete'])->middleware('can:image_preset.delete')->name('image_preset.delete');
+    Route::resource('image_preset', ImagePresetController::class)->middleware('can:image_preset.index, image_preset.create, image_preset.update');
+    Route::post('/image_preset/status', [ImagePresetController::class, 'StatusUpdate'])->middleware('can:image_preset.status')->name('image_preset.status');
+    Route::post('/image_preset/delete', [ImagePresetController::class, 'Delete'])->middleware('can:image_preset.delete')->name('image_preset.delete');
 
     // SMTP and Site Setting  All Route
     Route::controller(SettingController::class)->group(function () {

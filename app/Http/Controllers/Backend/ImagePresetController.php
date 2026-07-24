@@ -2,20 +2,20 @@
 
 namespace App\Http\Controllers\Backend;
 
-use App\DataTables\ImagePresetsDataTable;
+use App\DataTables\ImagePresetDataTable;
 use App\Http\Controllers\Controller;
-use App\Models\ImagePresets;
+use App\Models\ImagePreset;
 use App\Traits\CommonTrait;
 use Illuminate\Http\Request;
 
-class ImagePresetsController extends Controller
+class ImagePresetController extends Controller
 {
     use CommonTrait;
 
     /**
      * Display a listing of the resource.
      */
-    public function index(ImagePresetsDataTable $dataTable)
+    public function index(ImagePresetDataTable $dataTable)
     {
         return $dataTable->render('backend.image_preset.all_image_pre');
     }
@@ -39,7 +39,7 @@ class ImagePresetsController extends Controller
             'height' => 'required',
         ]);
 
-        ImagePresets::insert([
+        ImagePreset::insert([
             'name' => $request->name,
             'width' => $request->width,
             'height' => $request->height,
@@ -56,7 +56,7 @@ class ImagePresetsController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(ImagePresets $imagePreset)
+    public function show(ImagePreset $imagePreset)
     {
         //
     }
@@ -64,7 +64,7 @@ class ImagePresetsController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(ImagePresets $imagePreset)
+    public function edit(ImagePreset $imagePreset)
     {
         $image_preset = $imagePreset;
 
@@ -74,7 +74,7 @@ class ImagePresetsController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, ImagePresets $imagePreset)
+    public function update(Request $request, ImagePreset $imagePreset)
     {
         // dd($request);
         $validated = $request->validate([

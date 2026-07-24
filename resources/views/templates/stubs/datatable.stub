@@ -13,7 +13,12 @@ class {{ModelStudly}}DataTable extends DataTable
     public function dataTable(QueryBuilder $query): EloquentDataTable
     {
         return (new EloquentDataTable($query))
-            ->setRowClass(fn($row) => 'row-'.$row->id)
+            ->setRowClass(fn($row) => '{{ModelStudly}}-'.$row->id)
+            ->addColumn('checkbox', function ($row) {
+                return '<span class="form-check form-check-primary">
+                            <input class="form-check-input mixed_child" value="'.$row->id.'" type="checkbox">
+                        </span>';
+            })
             ->addColumn('status', function ($row) {
                 $name = '{{ModelLower}}';
                 $badge = $row->status == 1 ? 'success' : 'danger';
@@ -36,7 +41,7 @@ class {{ModelStudly}}DataTable extends DataTable
                             <i data-feather="trash-2"></i>
                         </a>';
             })
-            ->rawColumns(['action', 'status'])
+            ->rawColumns(['checkbox','action', 'status'])
             ->setRowId('id');
     }
 
@@ -55,7 +60,12 @@ class {{ModelStudly}}DataTable extends DataTable
             ->parameters([
                 'processing' => true,
                 'serverSide' => true,
-                'drawCallback' => 'function() { feather.replace(); }',
+                'drawCallback' => 'function() {
+                    feather.replace();
+                    $("#select-all").on("click", function() {
+                        $(".mixed_child").prop("checked", this.checked);
+                    });
+                }',
                 'dom' => " <'dt--top-section'<'row'<'col-md-6'lB><'col-md-6'f>>><'table-responsive'tr><'dt--bottom-section d-flex justify-content-between'<'dt--pages-count'i><'dt--pagination'p>>",
                 'buttons' => [
                     ['extend' => 'copy', 'className' => 'btn btn-sm btn-light'],
@@ -78,7 +88,7 @@ class {{ModelStudly}}DataTable extends DataTable
     public function getColumns(): array
     {
         return [
-{{Columns}}
+    {{Columns}}
         ];
     }
 }

@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\DataTables\UsersDataTable;
-use App\Models\ImagePresets;
+use App\Models\ImagePreset;
 use App\Models\SiteSetting;
 use App\Models\User;
 use App\Traits\ImageGenTrait;
@@ -25,8 +25,8 @@ class AdminController extends Controller
 
     public function __construct()
     {
-        $this->image_preset = ImagePresets::whereIn('id', [3, 4])->get();
-        $this->image_preset_main = ImagePresets::find(14);
+        $this->image_preset = ImagePreset::whereIn('id', [3, 4])->get();
+        $this->image_preset_main = ImagePreset::find(14);
     }
 
     public function AdminDashboard()
