@@ -9,6 +9,8 @@ use Illuminate\Support\Str;
 
 trait CommonTrait
 {
+    protected $image_preset = [];
+
     public function StatusUpdate(Request $request)
     {
         $modelName = Str::studly(Str::singular($request->table));
