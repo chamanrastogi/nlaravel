@@ -5,6 +5,8 @@
     "editors": [
         "codex"
     ],
-    "guidelines": [],
+    "guidelines": [
+        "copilot-instructions.md"
+    ],
     "herd_mcp": true
 }
