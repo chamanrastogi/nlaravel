@@ -128,3 +128,9 @@ function validateCaptcha($input)
 {
     return Session::get('captcha_answer') == $input;
 }
+
+function counter(string $name)
+{
+  $modelClass = "App\\Models\\$name"; // Correctly namespaced model class
+    return $modelClass::count(); // Use count() directly
+}

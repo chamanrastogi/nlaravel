@@ -21,13 +21,23 @@
                     <div class="card-body">
                         <h6 class="card-title fw-bold">Add {{ $title }}</h6>
                          {{-- Located at: resources/views/components/backend/backend_component/category-form.blade.php --}}
-                        <x-backend.backend_component.category-form :isEdit="false" />
+                        <x-backend.backend_component.category-form  :isEdit="false" />
                     </div>
                 </div>
             </div>
         </div>
     </div>
      @section('script')
-
+ <script type="text/javascript">
+            function mainThamUrl(input) {
+                if (input.files && input.files[0]) {
+                    var reader = new FileReader();
+                    reader.onload = function(e) {
+                        $('#mainThmb').attr('src', e.target.result).width(80).height(80);
+                    };
+                    reader.readAsDataURL(input.files[0]);
+                }
+            }
+        </script>
     @stop
 </x-main-layout>

@@ -9,7 +9,12 @@
             <img src="" id="mainThmb" class="img-thumbnail img-fluid my-3 w-10">
         </div>
         <div class="mt-3 col-sm-2">
-            <img src="{{ asset($user->photo ? preg_replace('/\.(?=[^.]*$)/', '_thumb.', $user->photo) : 'upload/no_image.jpg') }}"
+             @php
+        $photo = isset($user) && !empty($user->photo)
+            ? preg_replace('/\.(?=[^.]*$)/', '_thumb.', $user->photo)
+            : 'upload/no_image.jpg';
+    @endphp
+            <img src="{{ asset($photo) }}"
                 class="img-thumbnail img-fluid w-10">
         </div>
     </div>

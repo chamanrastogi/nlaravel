@@ -31,8 +31,8 @@
     @section('script')
         {!! $dataTable->scripts() !!}
           <x-scripts.common-table-actions
-          :delete-route="route($name . '.delete')"
-        :status-route="route($name . '.status')"
+          :delete-route="route($routeName . '.delete')"
+        :status-route="route($routeName . '.status')"
     />
     @stop
 </x-dashboard-layout>

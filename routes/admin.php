@@ -8,21 +8,19 @@ use App\Http\Controllers\Auth\EmailVerificationPromptController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use App\Http\Controllers\Backend\CategoryController;
-use App\Http\Controllers\Backend\CategoryTranslationController;
 use App\Http\Controllers\Backend\CourseController;
-use App\Http\Controllers\Backend\CourseTranslationController;
 use App\Http\Controllers\Backend\EnrollmentController;
 use App\Http\Controllers\Backend\ImagePresetsController;
-use App\Http\Controllers\Backend\LanguageController;
+
 use App\Http\Controllers\Backend\QuestionController;
 use App\Http\Controllers\Backend\QuestionImportLogController;
-use App\Http\Controllers\Backend\QuestionTranslationController;
+
 use App\Http\Controllers\Backend\RoleController;
 use App\Http\Controllers\Backend\SeriesController;
-use App\Http\Controllers\Backend\SeriesTranslationController;
+
 use App\Http\Controllers\Backend\SettingController;
 use App\Http\Controllers\Backend\TopicController;
-use App\Http\Controllers\Backend\TopicTranslationController;
+
 use App\Http\Controllers\Backend\UserAnswerController;
 use App\Http\Controllers\Backend\UserAttemptController;
 use App\Http\Controllers\Backend\UserRoleController;
@@ -86,10 +84,6 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
     });
 
 
-    // languages All Routes
-    Route::resource('languages', LanguageController::class)->middleware('can:language.index, language.create, language.update');
-    Route::post('/languages/status', [LanguageController::class, 'StatusUpdate'])->middleware('can:language.status')->name('language.status');
-    Route::post('/languages/delete', [LanguageController::class, 'delete'])->middleware('can:language.delete')->name('language.delete');
 
     //Categories All Routes
     Route::resource('categories', CategoryController::class)->middleware('can:category.index, category.create, category.update');
@@ -105,7 +99,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
     Route::resource('series', SeriesController::class)->middleware('can:series.index, series.create, series.update');
     Route::post('/series/status', [SeriesController::class, 'StatusUpdate'])->middleware('can:series.status')->name('series.status');
     Route::post('/series/delete', [SeriesController::class, 'delete'])->middleware('can:series.delete')->name('series.delete');
-
+    Route::post('/series/getcourse', [SeriesController::class, 'ajaxCourses'])->name('series.ajax');
     // Topics All Routes
     Route::resource('topics', TopicController::class)->middleware('can:topic.index, topic.create, topic.update');
     Route::post('/topics/status', [TopicController::class, 'StatusUpdate'])->middleware('can:topic.status')->name('topics.status');
@@ -116,39 +110,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
     Route::post('/questions/status', [QuestionController::class, 'StatusUpdate'])->middleware('can:question.status')->name('questions.status');
     Route::post('/questions/delete', [QuestionController::class, 'delete'])->middleware('can:question.delete')->name('questions.delete');
 
-    // User Attempts All Routes
-    Route::resource('user_attempts', UserAttemptController::class)->middleware('can:user_attempt.index, user_attempt.create, user_attempt.update');
-    Route::post('/user_attempts/status', [UserAttemptController::class, 'StatusUpdate'])->middleware('can:user_attempt.status')->name('user_attempts.status');
-    Route::post('/user_attempts/delete', [UserAttemptController::class, 'delete'])->middleware('can:user_attempt.delete')->name('user_attempts.delete');
 
-    // User Answers All Routes
-    Route::resource('user_answers', UserAnswerController::class)->middleware('can:user_answer.index, user_answer.create, user_answer.update');
-    Route::post('/user_answers/status', [UserAnswerController::class, 'StatusUpdate'])->middleware('can:user_answer.status')->name('user_answers.status');
-    Route::post('/user_answers/delete', [UserAnswerController::class, 'delete'])->middleware('can:user_answer.delete')->name('user_answers.delete');
-    // Enrollments All Routes
-    Route::resource('enrollments', EnrollmentController::class)->middleware('can:enrollment.index, enrollment.create, enrollment.update');
-    Route::post('/enrollments/delete', [EnrollmentController::class, 'delete'])->middleware('can:enrollment.delete')->name('enrollments.delete');
-    // Question Import Logs All Routes
-    Route::resource('question_import_logs', QuestionImportLogController::class)->middleware('can:question_import_log.index, question_import_log.create, question_import_log.update');
-    Route::post('/question_import_logs/status', [QuestionImportLogController::class, 'StatusUpdate'])->middleware('can:question_import_log.status')->name('question_import_logs.status');
-    Route::post('/question_import_logs/delete', [QuestionImportLogController::class, 'delete'])->middleware('can:question_import_log.delete')->name('question_import_logs.delete');
-   
-    // Category Translations All Routes
-    Route::resource('course_translations', CourseTranslationController::class)->middleware('can:course_translation.index, course_translation.create, course_translation.update');
-    Route::post('/course_translations/status', [CourseTranslationController::class, 'StatusUpdate'])->middleware('can:course_translation.status')->name('course_translations.status');
-    Route::post('/course_translations/delete', [CourseTranslationController::class, 'delete'])->middleware('can:course_translation.delete')->name('course_translations.delete');
-
-    Route::resource('series_translations', SeriesTranslationController::class)->middleware('can:series_translation.index, series_translation.create, series_translation.update');
-    Route::post('/series_translations/status', [SeriesTranslationController::class, 'StatusUpdate'])->middleware('can:series_translation.status')->name('series_translations.status');
-    Route::post('/series_translations/delete', [SeriesTranslationController::class, 'delete'])->middleware('can:series_translation.delete')->name('series_translations.delete');
-
-    Route::resource('topic_translations', TopicTranslationController::class)->middleware('can:topic_translation.index, topic_translation.create, topic_translation.update');
-    Route::post('/topic_translations/status', [TopicTranslationController::class, 'StatusUpdate'])->middleware('can:topic_translation.status')->name('topic_translations.status');
-    Route::post('/topic_translations/delete', [TopicTranslationController::class, 'delete'])->middleware('can:topic_translation.delete')->name('topic_translations.delete');
-
-    Route::resource('question_translations', QuestionTranslationController::class)->middleware('can:question_translation.index, question_translation.create, question_translation.update');
-    Route::post('/question_translations/status', [QuestionTranslationController::class, 'StatusUpdate'])->middleware('can:question_translation.status')->name('question_translations.status');
-    Route::post('/question_translations/delete', [QuestionTranslationController::class, 'delete'])->middleware('can:question_translation.delete')->name('question_translations.delete');
 });
 
 // Admin Group Middleware
@@ -181,3 +143,5 @@ Route::middleware(['auth'])->prefix('admin')->group(function () {
     Route::get('/logout', [AdminController::class, 'AdminLogout'])->name('admin.logout');
 });
 // End Group Admin Middleware
+
+Route::resource('sliders', \App\Http\Controllers\Backend\SliderController::class);

@@ -13,30 +13,34 @@ class CategoryDataTable extends DataTable
     public function dataTable(QueryBuilder $query): EloquentDataTable
     {
         return (new EloquentDataTable($query))
-            ->setRowClass(fn ($row) => 'row-'.$row->id)
+            ->setRowClass(fn($row) => 'row-' . $row->id)
+            ->addColumn('image_view', function ($row) {
+                $imagePath = $row->image ? asset($row->image) : asset('upload/no_image.jpg'); // Fallback to a default image if $row->image is null
+                return '<img src="' . $imagePath . '" alt="' . $row->name . '" width="50" height="50">';
+            })
             ->addColumn('status', function ($row) {
-                $name = 'category';
+                $name = 'categories';
                 $badge = $row->status == 1 ? 'success' : 'danger';
                 $statusText = $row->status == 1 ? 'Active' : 'Deactive';
 
                 return '<button type="button"
-                            onClick="statusFunction('.$row->id.', \''.$name.'\')"
-                            class="shadow-none badge badge-light-'.$badge.' warning changestatus'.$row->id.' bs-tooltip"
-                            data-toggle="tooltip" data-placement="top" title="Status">'.$statusText.'</button>';
+                            onClick="statusFunction(' . $row->id . ', \'' . $name . '\')"
+                            class="shadow-none badge badge-light-' . $badge . ' warning changestatus' . $row->id . ' bs-tooltip"
+                            data-toggle="tooltip" data-placement="top" title="Status">' . $statusText . '</button>';
             })
             ->addColumn('action', function ($row) {
-                $name = 'category';
-                $edit = route('category.edit', $row->id);
+                $name = 'categories';
+                $edit = route('categories.edit', $row->id);
 
-                return '<a href="'.$edit.'" class="action-btn btn-edit bs-tooltip me-2" data-toggle="tooltip" title="Edit">
+                return '<a href="' . $edit . '" class="action-btn btn-edit bs-tooltip me-2" data-toggle="tooltip" title="Edit">
                             <i data-feather="edit"></i>
                         </a>
-                        <a href="javascript:void(0)" onClick="deleteFunction('.$row->id.', \''.$name.'\')"
-                           class="action-btn btn-edit bs-tooltip delete'.$row->id.'" data-toggle="tooltip" title="Delete">
+                        <a href="javascript:void(0)" onClick="deleteFunction(' . $row->id . ', \'' . $name . '\')"
+                           class="action-btn btn-edit bs-tooltip delete' . $row->id . '" data-toggle="tooltip" title="Delete">
                             <i data-feather="trash-2"></i>
                         </a>';
             })
-            ->rawColumns(['action', 'status'])
+            ->rawColumns(['action', 'status', 'image_view'])
             ->setRowId('id');
     }
 
@@ -79,8 +83,8 @@ class CategoryDataTable extends DataTable
     {
         return [
             Column::make('id')->title('Id'),
-            Column::make('slug')->title('Slug'),
-            Column::make('image')->title('Image'),
+            Column::make('image_view')->title('Image'),
+            Column::make('name')->title('Name'),
             Column::computed('status'),
             Column::computed('action')->exportable(false)->printable(false)->width(60)->addClass('text-center'),
         ];

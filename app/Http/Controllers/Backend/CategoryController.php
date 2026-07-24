@@ -5,21 +5,40 @@ namespace App\Http\Controllers\Backend;
 use App\DataTables\CategoryDataTable;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Models\ImagePresets;
 use App\Traits\CommonTrait;
+use App\Traits\ImageGenTrait;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class CategoryController extends Controller
 {
-    use CommonTrait;
+    use CommonTrait, ImageGenTrait;
+
+    public string $path = 'upload/category/thumbnail/';
+
+    public $image_preset;
+
+    public $image_preset_main;
+
+    public function __construct()
+    {
+        $this->image_preset = ImagePresets::whereIn('id', [4, 12])->get();
+        $this->image_preset_main = ImagePresets::find(14);
+    }
 
     /**
      * Display a listing of the resource.
      */
     public function index(CategoryDataTable $dataTable)
     {
-        $data = Category::get();
-
-        return $dataTable->render('backend.category.all_category');
+        return $this->executeWithNotification(
+            function () use ($dataTable) {
+                return $dataTable->render('backend.category.all_category');
+            },
+            '',
+            'Failed to load categories.'
+        );
     }
 
     /**
@@ -35,36 +54,34 @@ class CategoryController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'slug' => 'required|unique:categories,slug',
-            'image' => 'nullable|string',
-            'status' => 'boolean',
-            'translations' => 'required|array',
-            'translations.*.name' => 'required|string',
-            'translations.*.description' => 'nullable|string',
+        $request->validate([
+            'name' => 'required|unique:categories,name|max:255',
+            'image' => 'nullable|image|mimes:jpeg,jpg,png|max:5048',
         ]);
 
-        $category = Category::create([
-            'slug' => $request->slug,
-            'image' => $request->image,
-            'status' => $request->status ?? true,
-        ]);
+        return $this->executeWithNotification(
+            function () use ($request) {
 
-        // Save translations
-        foreach ($request->translations as $locale => $translation) {
-            $category->translations()->create([
-                'locale' => $locale,
-                'name' => $translation['name'],
-                'description' => $translation['description'],
-            ]);
-        }
+                $save_url = '';
 
-        $notification = [
-            'message' => 'Category Added Successfully',
-            'alert-type' => 'success',
-        ];
+                if ($request->hasFile('image')) {
+                    $save_url = $this->imageGenrator(
+                        $request->file('image'),
+                        $this->image_preset_main,
+                        $this->image_preset,
+                        $this->path
+                    );
+                }
 
-        return redirect()->back()->with($notification);
+                Category::create([
+                    'name' => $request->name,
+                    'slug' => $this->generateUniqueSlug($request->name),
+                    'image' => $save_url,
+                ]);
+            },
+            'Category Added Successfully',
+            'Failed to add category.'
+        );
     }
 
     /**
@@ -80,38 +97,41 @@ class CategoryController extends Controller
      */
     public function update(Request $request, Category $category)
     {
-        $validated = $request->validate([
-            'slug' => 'required|unique:categories,slug,'.$category->id,
-            'image' => 'nullable|string',
-            'status' => 'boolean',
-            'translations' => 'required|array',
-            'translations.*.name' => 'required|string',
-            'translations.*.description' => 'nullable|string',
+        $request->validate([
+            'name' => 'required|unique:categories,name,' . $category->id . '|max:255',
+            'image' => 'nullable|image|mimes:jpeg,jpg,png|max:5048',
         ]);
 
-        $category->update([
-            'slug' => $request->slug,
-            'image' => $request->image,
-            'status' => $request->status ?? true,
-        ]);
+        return $this->executeWithNotification(
+            function () use ($request, $category) {
 
-        // Update translations
-        foreach ($request->translations as $locale => $translation) {
-            $category->translations()->updateOrCreate(
-                ['locale' => $locale],
-                [
-                    'name' => $translation['name'],
-                    'description' => $translation['description'],
-                ]
-            );
-        }
+                $save_url = $category->image;
 
-        $notification = [
-            'message' => 'Category Updated Successfully',
-            'alert-type' => 'success',
-        ];
+                if ($request->hasFile('image')) {
 
-        return redirect()->back()->with($notification);
+                    // Delete old images
+                    $this->deleteCategoryImages($category->image);
+
+                    $save_url = $this->imageGenrator(
+                        $request->file('image'),
+                        $this->image_preset_main,
+                        $this->image_preset,
+                        $this->path
+                    );
+                }
+
+                $category->update([
+                    'name' => $request->name,
+                    'slug' => $this->generateUniqueSlug(
+                        $request->name,
+                        $category->id
+                    ),
+                    'image' => $save_url,
+                ]);
+            },
+            'Category Updated Successfully',
+            'Failed to update category.'
+        );
     }
 
     /**
@@ -119,13 +139,68 @@ class CategoryController extends Controller
      */
     public function destroy(Category $category)
     {
-        $category->delete();
+        return $this->executeWithNotification(
+            function () use ($category) {
 
-        $notification = [
-            'message' => 'Category Deleted Successfully',
-            'alert-type' => 'success',
+                $this->deleteCategoryImages($category->image);
+
+                $category->delete();
+            },
+            'Category Deleted Successfully',
+            'Failed to delete category.'
+        );
+    }
+
+    /**
+     * Delete category images.
+     */
+    protected function deleteCategoryImages($imagePath): void
+    {
+        if (! $imagePath) {
+            return;
+        }
+
+        $extension = pathinfo($imagePath, PATHINFO_EXTENSION);
+        $filename = pathinfo($imagePath, PATHINFO_FILENAME);
+
+        $presets = $this->image_preset;
+
+        $paths = [
+            public_path($imagePath),
+            public_path($filename . '_' . ($presets[0]->name ?? '') . '.' . $extension),
+            public_path($filename . '_' . ($presets[1]->name ?? '') . '.' . $extension),
+            public_path($filename . '_thumb.' . $extension),
         ];
 
-        return redirect()->back()->with($notification);
+        foreach ($paths as $path) {
+            if ($path && file_exists($path)) {
+                @unlink($path);
+            }
+        }
+    }
+
+    /**
+     * Generate unique slug.
+     */
+    protected function generateUniqueSlug(string $name, ?int $ignoreId = null): string
+    {
+        $slug = Str::slug($name);
+
+        $originalSlug = $slug;
+
+        $count = 1;
+
+        while (
+            Category::where('slug', $slug)
+                ->when($ignoreId, function ($query) use ($ignoreId) {
+                    $query->where('id', '!=', $ignoreId);
+                })
+                ->exists()
+        ) {
+            $slug = $originalSlug . '-' . $count;
+            $count++;
+        }
+
+        return $slug;
     }
 }

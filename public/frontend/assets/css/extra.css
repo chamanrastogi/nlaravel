@@ -1,0 +1,24 @@
+.theme-btn3 {
+    background: var(--color-dark);
+    color: var(--color-white)
+}
+
+.theme-btn3::before {
+    background: var(--color-white)
+}
+
+.theme-btn3:hover {
+    color: var(--color-dark)    
+}
+.theme-btn4 {
+    background: #116e63;
+    color: var(--color-white)
+}
+
+.theme-btn4::before {
+    background: var(--color-white)
+}
+
+.theme-btn4:hover {
+    color: var(--color-dark)    
+}

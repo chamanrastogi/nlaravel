@@ -2,60 +2,94 @@
 
 namespace App\Traits;
 
-use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
 use Intervention\Image\Drivers\Gd\Driver;
 use Intervention\Image\ImageManager;
 
 trait ImageGenTrait
 {
     /**
-     * @param  Request  $request
-     * @return $this|false|string
+     * Generate image with presets
      */
-    public function imageGenrator($image, $imgMain, $imageSizes, $path)
+    public function imageGenrator($image, $imgMain, $imageSizes, $path): string
     {
+        // Create directory if not exists
+        if (! File::exists(public_path($path))) {
+            File::makeDirectory(public_path($path), 0755, true);
+        }
+
+        $manager = new ImageManager(new Driver());
 
         $code = hexdec(uniqid());
-        $name_gen = $code.'.'.$image->getClientOriginalExtension();
 
-        // Create an image manager instance with default driver (e.g., GD or Imagick)
-        $manager = new ImageManager(Driver::class);
+        $extension = $image->getClientOriginalExtension();
 
-        $width = ($imgMain->width == 0) ? null : $imgMain->width;
-        $height = ($imgMain->height == 0) ? null : $imgMain->height;
+        $mainImageName = $code . '.' . $extension;
+
+        $mainImagePath = public_path($path . $mainImageName);
 
         $img = $manager->read($image);
 
-        if ($width !== null && $height !== null) {
-            $img->resize($width, $height);
+        // Main image resize
+        if ($imgMain->width > 0 || $imgMain->height > 0) {
+
+            $img->resize(
+                width: $imgMain->width ?: null,
+                height: $imgMain->height ?: null
+            );
         }
 
-        $img->save($path.$name_gen);
-        $save_url = $path.$name_gen;
+        $img->save($mainImagePath);
 
-        // Save resized versions
-        foreach ($imageSizes as $imgSize) {
-            $resized_name = $code.'_'.strtolower($imgSize->name).'.'.$image->getClientOriginalExtension();
-            $manager->read($image)->resize($imgSize->width, $imgSize->height)->save($path.$resized_name);
+        // Generate preset images
+        foreach ($imageSizes as $size) {
+
+            $presetImage = $manager->read($image);
+
+            $presetImageName = $code . '_' . strtolower($size->name) . '.' . $extension;
+
+            $presetImagePath = public_path($path . $presetImageName);
+
+            $presetImage->resize(
+                width: $size->width ?: null,
+                height: $size->height ?: null
+            );
+
+            $presetImage->save($presetImagePath);
         }
 
-        return $save_url;
+        return $path . $mainImageName;
     }
 
-    public function imageRemove($image = null, $imageSizes = [])
+    /**
+     * Remove images
+     */
+    public function imageRemove(?string $image = null, $imageSizes = []): void
     {
-        if (! empty($image)) {
-            if (file_exists($image)) {
-                unlink($image);
-            }
-            foreach ($imageSizes as $img) {
+        if (! $image) {
+            return;
+        }
 
-                $upload_img = explode('.', $image);
+        $mainImagePath = public_path($image);
 
-                $imgRemove = $upload_img[0].'_'.strtolower($img->name).'.'.$upload_img[1];
-                if (file_exists($imgRemove)) {
-                    unlink($imgRemove);
-                }
+        // Remove main image
+        if (File::exists($mainImagePath)) {
+            File::delete($mainImagePath);
+        }
+
+        $filename = pathinfo($image, PATHINFO_FILENAME);
+        $extension = pathinfo($image, PATHINFO_EXTENSION);
+
+        // Remove preset images
+        foreach ($imageSizes as $img) {
+
+            $presetImage = public_path(
+                dirname($image) . '/' .
+                $filename . '_' . strtolower($img->name) . '.' . $extension
+            );
+
+            if (File::exists($presetImage)) {
+                File::delete($presetImage);
             }
         }
     }

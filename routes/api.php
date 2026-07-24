@@ -39,3 +39,5 @@ Route::get('/user', function (Request $request) {
 // Route::apiResource('series_translations', SeriesTranslationApiController::class);
 // Route::apiResource('topic_translations', TopicTranslationApiController::class);
 // Route::apiResource('question_translations', QuestionTranslationApiController::class);
+
+Route::apiResource('sliders', \App\Http\Controllers\Api\SliderApiController::class);
