@@ -13,16 +13,16 @@ class {{ModelStudly}}DataTable extends DataTable
     public function dataTable(QueryBuilder $query): EloquentDataTable
     {
         return (new EloquentDataTable($query))
-            ->setRowClass(fn($row) => '{{ModelStudly}}-'.$row->id)
+             ->setRowClass(fn ($row) => Str::snake(class_basename($row)).'-'.$row->id)
             ->addColumn('checkbox', function ($row) {
                 return '<span class="form-check form-check-primary">
                             <input class="form-check-input mixed_child" value="'.$row->id.'" type="checkbox">
                         </span>';
             })
             ->addColumn('status', function ($row) {
-                $name = '{{ModelLower}}';
-                $badge = $row->status == 1 ? 'success' : 'danger';
-                $statusText = $row->status == 1 ? 'Active' : 'Deactive';
+               $name = Str::snake(class_basename($row));
+                $badge = $row->status == 0 ? 'success' : 'danger';
+                $statusText = $row->status == 0 ? 'Active' : 'Deactive';
 
                 return '<button type="button"
                             onClick="statusFunction('.$row->id.', \''.$name.'\')"
@@ -30,7 +30,7 @@ class {{ModelStudly}}DataTable extends DataTable
                             data-toggle="tooltip" data-placement="top" title="Status">'.$statusText.'</button>';
             })
             ->addColumn('action', function ($row) {
-                $name = '{{ModelLower}}';
+               $name = Str::snake(class_basename($row));
                 $edit = route('{{ModelLower}}.edit', $row->id);
 
                 return '<a href="'.$edit.'" class="action-btn btn-edit bs-tooltip me-2" data-toggle="tooltip" title="Edit">

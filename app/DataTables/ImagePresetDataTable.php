@@ -19,9 +19,7 @@ class ImagePresetDataTable extends DataTable
     public function dataTable(QueryBuilder $query): EloquentDataTable
     {
         return (new EloquentDataTable($query))
-            ->setRowClass(function ($row) {
-                return 'ImagePreset-'.$row->id;
-            })
+           ->setRowClass(fn ($row) => Str::snake(class_basename($row)).'-'.$row->id)
             ->addColumn('checkbox', function ($row) {
                 return '<span class="form-check form-check-primary">
                             <input class="form-check-input mixed_child" value="'.$row->id.'" type="checkbox">
@@ -35,8 +33,8 @@ class ImagePresetDataTable extends DataTable
             ->addColumn('action', 'ImagePreset.action')
 
             ->addColumn('status', function ($row) {
-                $name = 'ImagePreset';
-                $badge = $row->status == 1 ? 'danger' : 'success';
+                $name = Str::snake(class_basename($row));
+                $badge = $row->status == 0 ? 'danger' : 'success';
                 $status = $row->status == 0 ? 'Active' : 'Deactive';
 
                 return '<button type="button"
@@ -47,7 +45,7 @@ class ImagePresetDataTable extends DataTable
             })
             // Action column (edit + delete only)
             ->addColumn('action', function ($row) {
-                $name = 'ImagePreset';
+                $name = Str::snake(class_basename($row));
                 $edit = route('image_preset.edit', $row->id);
 
                 return

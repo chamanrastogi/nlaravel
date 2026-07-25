@@ -26,7 +26,7 @@
                                         class="btn btn-danger mb-2 me-4">
                                         <span class="btn-text-inner">Delete Selected</span>
                                     </button>
-                                </div>
+                            </div>
                     </div>
                 </div>
             </div>

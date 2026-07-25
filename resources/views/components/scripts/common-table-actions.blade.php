@@ -8,6 +8,7 @@
     function deleteAllFunction(table) {
         var checkboxes = document.querySelectorAll('.mixed_child');
         var checkedValues = [];
+        table = table.toLowerCase();
 
         checkboxes.forEach(function(checkbox) {
             if (checkbox.checked) {
@@ -26,6 +27,7 @@
             }, function(data) {
                 toastr.success("Selected items deleted successfully");
                 checkedValues.forEach(function(val) {
+                    console.log('.' + table + '-' + val);
                     document.querySelector('.' + table + '-' + val).remove();
                 });
             });
@@ -33,6 +35,7 @@
     }
 
     function statusFunction(id, table) {
+        table = table.toLowerCase();
         const swalWithBootstrapButtons = Swal.mixin({
             customClass: {
                 confirmButton: 'btn btn-success',
@@ -75,6 +78,7 @@
     }
 
     function deleteFunction(id, table) {
+        table = table.toLowerCase();
         const swalWithBootstrapButtons = Swal.mixin({
             customClass: {
                 confirmButton: 'btn btn-success',

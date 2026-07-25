@@ -6,6 +6,7 @@ use Exception;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\File;
 
 trait CommonTrait
 {
@@ -14,7 +15,7 @@ trait CommonTrait
     public function StatusUpdate(Request $request)
     {
         $modelName = Str::studly(Str::singular($request->table));
-        $modelClass = 'App\\Models\\'.(($modelName));
+        $modelClass = 'App\\Models\\' . (($modelName));
         $table = $modelClass::find($request->id);
         $table->update([
             'status' => ($table->status == 1) ? 0 : 1,
@@ -25,8 +26,9 @@ trait CommonTrait
 
     public function delete(Request $request)
     {
+
         $modelName = Str::studly(Str::singular($request->table));
-        $modelClass = 'App\\Models\\'.(($modelName));
+        $modelClass = 'App\\Models\\' . (($modelName));
         if (is_array($request->id)) {
             $table = $modelClass::whereIn('id', $request->id);
         } else {
@@ -34,7 +36,7 @@ trait CommonTrait
         }
         $table->delete();
         $notification = [
-            'message' => ''.ucfirst($request->table).' Record Deleted successfully',
+            'message' => '' . ucfirst($request->table) . ' Record Deleted successfully',
             'alert-type' => 'success',
         ];
 
@@ -46,35 +48,77 @@ trait CommonTrait
      */
     public function deletewithImage(Request $request)
     {
-        $modelClass = 'App\\Models\\'.(($request->table));
-        if (is_array($request->id)) {
-            $categories = $modelClass::whereIn('id', $request->id);
-            foreach ($categories as $categorie) {
-                if (file_exists($categorie->image)) {
-                    $img = explode('.', $categorie->image);
-                    $small_img = $img[0].'_'.$this->image_preset[0]->name.'.'.$img[1];
-                    unlink($small_img);
-                    unlink($categorie->image);
-                }
-            }
-        } else {
-            $categories = $modelClass::find($request->id);
-            if (file_exists($categories->image)) {
-                $img = explode('.', $categories->image);
-                $small_img = $img[0].'_'.$this->image_preset[0]->name.'.'.$img[1];
-                unlink($small_img);
-                unlink($categories->image);
-            }
+        $modelName = Str::studly(Str::singular($request->table));
+        $modelClass = "App\\Models\\{$modelName}";
+
+        if (!class_exists($modelClass)) {
+            return back()->with([
+                'message' => 'Invalid model.',
+                'alert-type' => 'error',
+            ]);
         }
 
-        $categories->delete();
-        $cat = ($categories->type == 1) ? 'Category' : 'Service';
-        $notification = [
-            'message' => ''.$cat.' Deleted successfully',
-            'alert-type' => 'success',
-        ];
+        $ids = is_array($request->id) ? $request->id : [$request->id];
 
-        return redirect()->back()->with($notification);
+        $records = $modelClass::whereIn('id', $ids)->get();
+
+        foreach ($records as $record) {
+
+            // Delete image if exists
+            if (!empty($record->image)) {
+
+                $imagePath = public_path($record->image);
+
+                if (File::exists($imagePath)) {
+                    File::delete($imagePath);
+                }
+            }
+
+            $record->delete();
+        }
+
+        return back()->with([
+            'message' => ucfirst($request->table) . ' deleted successfully.',
+            'alert-type' => 'success',
+        ]);
+    }
+
+
+    public function deletewithPhoto(Request $request)
+    {
+        $modelName = Str::studly(Str::singular($request->table));
+        $modelClass = "App\\Models\\{$modelName}";
+
+        if (!class_exists($modelClass)) {
+            return back()->with([
+                'message' => 'Invalid model.',
+                'alert-type' => 'error',
+            ]);
+        }
+
+        $ids = is_array($request->id) ? $request->id : [$request->id];
+
+        $records = $modelClass::whereIn('id', $ids)->get();
+
+        foreach ($records as $record) {
+
+            // Delete photo if exists
+            if (!empty($record->photo)) {
+
+                $photoPath = public_path($record->photo);
+
+                if (File::exists($photoPath)) {
+                    File::delete($photoPath);
+                }
+            }
+
+            $record->delete();
+        }
+
+        return back()->with([
+            'message' => ucfirst($request->table) . ' deleted successfully.',
+            'alert-type' => 'success',
+        ]);
     }
 
     public function executeWithNotification(callable $callback, $successMsg = '', $errorMsg = '', $redirectBack = true)
@@ -93,9 +137,9 @@ trait CommonTrait
             }
 
             return $result;
-        } catch (QueryException|Exception $e) {
+        } catch (QueryException | Exception $e) {
             $notification = [
-                'message' => $errorMsg.' '.$e->getMessage(),
+                'message' => $errorMsg . ' ' . $e->getMessage(),
                 'alert-type' => 'error',
             ];
 
