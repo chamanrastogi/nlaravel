@@ -6,6 +6,7 @@ use App\DataTables\UsersDataTable;
 use App\Models\ImagePreset;
 use App\Models\SiteSetting;
 use App\Models\User;
+use Yajra\DataTables\Facades\DataTables;
 use App\Traits\ImageGenTrait;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
