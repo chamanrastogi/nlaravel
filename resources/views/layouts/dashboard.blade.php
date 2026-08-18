@@ -81,8 +81,7 @@
     <!--  END LOADER -->
 
     <!--  BEGIN NAVBAR  -->
-    @include('admin.body.nav')
-
+    <x-admin.nav />
     <!--  END NAVBAR  -->
 
     <!--  BEGIN MAIN CONTAINER  -->
@@ -92,7 +91,8 @@
         <div class="search-overlay"></div>
 
         <!--  BEGIN SIDEBAR  -->
-        @include('admin.body.side')
+        <x-admin.side />
+
         <!--  END SIDEBAR  -->
 
         <!--  BEGIN CONTENT AREA  -->
@@ -102,7 +102,7 @@
                 <div class="middle-content container-xxl p-0">
 
                     <!--  BEGIN BREADCRUMBS  -->
-                    @include('admin.body.breadcrumbs')
+                    <x-admin.breadcrumbs />
                     <!--  END BREADCRUMBS  -->
 
                     <div class="row layout-top-spacing">
@@ -115,7 +115,7 @@
 
             </div>
             <!--  BEGIN FOOTER  -->
-            @include('admin.body.footer')
+            <x-admin.footer />
             <!--  END FOOTER  -->
         </div>
         <!--  END CONTENT AREA  -->
@@ -177,7 +177,7 @@
     <script src="{{ asset('backend/assets/src/plugins/src/table/datatable/button-ext/buttons.print.min.js') }}"></script>
     <script src="{{ asset('backend/assets/src/plugins/src/table/datatable/custom_miscellaneous.js') }}"></script>
 
-@yield('script') 
+    @yield('script')
     <!-- END PAGE LEVEL SCRIPTS -->
 
 </body>
