@@ -1,0 +1,903 @@
+# Build a Reusable Quick Admin Panel for Existing Laravel Project
+
+I have an existing Laravel project.
+
+I want to add a **reusable backend-only Admin Panel system** to this project.
+
+The purpose of this system is to make it extremely quick to create an admin panel for **any Laravel project** by analyzing the project's existing database structure and automatically creating the required admin configuration.
+
+## IMPORTANT — START HERE
+
+Before making any code changes, **ask me to provide the project's `database` folder**.
+
+I will provide:
+
+```text
+database/
+├── migrations/
+├── seeders/
+└── factories/
+```
+
+The primary source for discovering the application's entities, columns, indexes, foreign keys, and relationships should be the existing migration files.
+
+Do not assume or invent business entities.
+
+After I provide the `database` folder:
+
+1. Analyze all migration files.
+2. Identify tables.
+3. Identify columns and their types.
+4. Identify primary keys.
+5. Identify foreign keys.
+6. Identify indexes.
+7. Identify nullable fields.
+8. Identify unique fields.
+9. Identify timestamps.
+10. Identify soft deletes.
+11. Detect relationships from foreign keys where possible.
+12. Identify pivot tables.
+13. Identify likely many-to-many relationships.
+14. Identify existing users/authentication-related tables.
+15. Identify tables that should be excluded from normal CRUD.
+16. Show me the detected structure before generating the admin configuration.
+
+Do not modify anything until the analysis is complete.
+
+---
+
+# Project Goal
+
+Create a reusable Laravel Admin backend that can quickly turn an existing Laravel application's database into an admin panel.
+
+The system should provide:
+
+* Dashboard API
+* Users
+* Roles
+* Permissions
+* Dynamic CRUD
+* Module configuration
+* Field configuration
+* Relationship configuration
+* Search
+* Filtering
+* Sorting
+* Pagination
+* Bulk actions
+* Soft-delete support
+* Menu configuration
+* Activity logs
+* Media/file handling
+* API responses
+* Configuration-driven admin resources
+
+This is **backend only**.
+
+Do NOT create:
+
+* React
+* Vue
+* Blade UI
+* frontend components
+* frontend templates
+
+The backend must expose APIs and metadata that any frontend can consume.
+
+---
+
+# Step 1 — Analyze Existing Database
+
+After receiving the `database` folder, create a database analysis report.
+
+For each table identify:
+
+```text
+Table
+Columns
+Primary Key
+Foreign Keys
+Indexes
+Unique Fields
+Nullable Fields
+Timestamps
+Soft Deletes
+Relationships
+Pivot Tables
+```
+
+Example format:
+
+```text
+Table: example_table
+
+Columns:
+- id
+- name
+- status
+- created_at
+- updated_at
+
+Primary Key:
+- id
+
+Relationships:
+- detected from foreign keys
+
+Soft Deletes:
+- No
+```
+
+Do not use hardcoded domain-specific examples.
+
+---
+
+# Step 2 — Admin Resource Detection
+
+Based on the database structure, determine which tables should become admin resources.
+
+For example:
+
+```text
+Admin Resources
+├── Resource A
+├── Resource B
+├── Resource C
+└── Resource D
+```
+
+The names must come from the actual project.
+
+Automatically exclude infrastructure/system tables when appropriate.
+
+Examples may include:
+
+* migrations
+* jobs
+* failed_jobs
+* cache
+* sessions
+* password reset/token tables
+
+However, do not blindly exclude tables. Explain the detection logic.
+
+Allow exclusions through configuration.
+
+---
+
+# Step 3 — Reusable Admin Architecture
+
+Create a clean architecture such as:
+
+```text
+app/
+└── Admin/
+    ├── Actions/
+    ├── Contracts/
+    ├── DTOs/
+    ├── Exceptions/
+    ├── Http/
+    │   ├── Controllers/
+    │   ├── Requests/
+    │   └── Resources/
+    ├── Models/
+    ├── Policies/
+    ├── Services/
+    │   ├── Crud/
+    │   ├── Module/
+    │   ├── Query/
+    │   ├── Permission/
+    │   ├── Relationship/
+    │   ├── Menu/
+    │   └── Media/
+    ├── Support/
+    └── AdminServiceProvider.php
+
+config/
+└── admin.php
+
+routes/
+└── admin.php
+
+database/
+└── migrations/
+```
+
+Adapt this structure to the existing Laravel project's architecture if necessary.
+
+Do not unnecessarily duplicate existing application services or models.
+
+---
+
+# Step 4 — Dynamic Admin Modules
+
+Every detected database resource should be represented by an Admin Module configuration.
+
+Each module should support:
+
+```text
+name
+label
+model
+table
+fields
+relationships
+searchable fields
+sortable fields
+filterable fields
+permissions
+actions
+pagination
+```
+
+The configuration must be reusable.
+
+Do not hardcode individual project entities into the core engine.
+
+---
+
+# Step 5 — Automatic Field Detection
+
+Infer field types from migrations.
+
+For example:
+
+```text
+string      → text
+text        → textarea
+integer     → number
+bigInteger  → number
+boolean     → boolean
+date        → date
+dateTime    → datetime
+timestamp   → datetime
+decimal     → decimal
+json        → json
+foreign key → relation
+```
+
+Use migration metadata to determine:
+
+* required
+* nullable
+* unique
+* default value
+* length
+* precision
+* scale
+
+The detected metadata should be exposed through the Admin API.
+
+---
+
+# Step 6 — Relationship Detection
+
+Automatically detect relationships from:
+
+```text
+foreignId()
+constrained()
+references()
+on()
+foreign()
+```
+
+Also inspect pivot tables to detect many-to-many relationships.
+
+Generate relationship metadata such as:
+
+```text
+relationship name
+relationship type
+related model
+foreign key
+local key
+pivot table
+```
+
+Support:
+
+```text
+belongsTo
+hasOne
+hasMany
+belongsToMany
+morphOne
+morphMany
+morphTo
+```
+
+Only generate relationships when they can be reasonably determined.
+
+Allow manual overrides.
+
+---
+
+# Step 7 — Generic CRUD Engine
+
+Create a reusable CRUD engine that works with registered Admin Modules.
+
+API structure:
+
+```text
+GET    /api/admin/{resource}
+POST   /api/admin/{resource}
+GET    /api/admin/{resource}/{id}
+PUT    /api/admin/{resource}/{id}
+PATCH  /api/admin/{resource}/{id}
+DELETE /api/admin/{resource}/{id}
+```
+
+Support:
+
+* listing
+* creation
+* viewing
+* updating
+* deletion
+* bulk deletion
+* bulk update
+* restore
+* search
+* filters
+* sorting
+* pagination
+
+The CRUD engine must not contain project-specific logic.
+
+---
+
+# Step 8 — Secure Query System
+
+Support query parameters such as:
+
+```text
+?search=
+?sort=
+?direction=
+?page=
+?per_page=
+?filter[field]=
+?include=
+```
+
+Only allow configured:
+
+* searchable fields
+* sortable fields
+* filterable fields
+* relationships
+
+Never directly trust column names from request parameters.
+
+Prevent:
+
+* SQL injection
+* unauthorized relationship access
+* arbitrary model access
+* arbitrary column selection
+
+---
+
+# Step 9 — Roles and Permissions
+
+Create reusable RBAC.
+
+Automatically generate permissions for detected admin resources:
+
+```text
+resource.view
+resource.create
+resource.update
+resource.delete
+resource.export
+```
+
+Permission generation must use the actual resource names discovered from the project.
+
+Provide:
+
+```text
+Roles
+Permissions
+Role Permissions
+User Roles
+Optional Direct User Permissions
+```
+
+All authorization must be enforced server-side.
+
+---
+
+# Step 10 — User Management
+
+Use the project's existing User model/authentication system where possible.
+
+Do not create a duplicate user system.
+
+Provide APIs for:
+
+```text
+users
+roles
+permissions
+```
+
+Support:
+
+* role assignment
+* permission checking
+* activation/deactivation where applicable
+* pagination
+* search
+* filtering
+
+---
+
+# Step 11 — Admin Metadata API
+
+Create APIs that allow a frontend to dynamically understand the entire admin system.
+
+For example:
+
+```text
+GET /api/admin/config
+GET /api/admin/modules
+GET /api/admin/modules/{module}
+GET /api/admin/modules/{module}/fields
+GET /api/admin/modules/{module}/relationships
+GET /api/admin/modules/{module}/permissions
+GET /api/admin/menu
+```
+
+The response should contain enough metadata for any frontend application to generate:
+
+* tables
+* forms
+* filters
+* relationship selectors
+* actions
+* navigation
+
+---
+
+# Step 12 — Menu Configuration
+
+Create a generic menu system.
+
+Each menu item should support:
+
+```text
+label
+route
+resource
+icon
+parent
+sort_order
+permission
+status
+```
+
+Do not hardcode project-specific menus.
+
+Generate initial menus from detected Admin Modules.
+
+Allow manual customization later.
+
+---
+
+# Step 13 — Activity Logs
+
+Implement reusable activity logging.
+
+Track:
+
+```text
+login
+logout
+create
+update
+delete
+restore
+role changes
+permission changes
+```
+
+Store:
+
+```text
+user_id
+action
+resource
+model_type
+model_id
+old_values
+new_values
+ip_address
+user_agent
+created_at
+```
+
+Provide a paginated API for activity logs.
+
+---
+
+# Step 14 — Soft Delete Support
+
+Automatically detect models/tables using soft deletes where possible.
+
+For supported resources provide:
+
+```text
+DELETE
+RESTORE
+FORCE DELETE
+```
+
+Force delete must require a separate permission.
+
+---
+
+# Step 15 — File and Media Support
+
+If migration analysis identifies file/image-related fields, support configurable media handling.
+
+Create a reusable abstraction using Laravel Filesystem.
+
+Support configurable disks:
+
+```text
+local
+s3
+```
+
+Do not hardcode storage implementation.
+
+---
+
+# Step 16 — Admin Configuration
+
+Create:
+
+```text
+config/admin.php
+```
+
+Configuration should support:
+
+```php
+return [
+
+    'prefix' => 'admin',
+
+    'api_prefix' => 'api/admin',
+
+    'middleware' => [
+        'api',
+        'auth:sanctum',
+    ],
+
+    'pagination' => [
+        'default' => 20,
+        'max' => 100,
+    ],
+
+    'resources' => [],
+
+    'excluded_tables' => [],
+
+    'permissions' => [
+        'auto_generate' => true,
+    ],
+
+];
+```
+
+The configuration must be publishable and customizable by the host project.
+
+---
+
+# Step 17 — Artisan Commands
+
+Create commands to make setup extremely fast.
+
+Required:
+
+```text
+php artisan admin:install
+```
+
+Responsibilities:
+
+* publish configuration
+* publish migrations
+* register service provider
+* run admin migrations
+* create initial role/permissions
+* prepare admin configuration
+
+Create:
+
+```text
+php artisan admin:analyze
+```
+
+This should analyze the current database/migrations and display detected resources.
+
+Create:
+
+```text
+php artisan admin:sync
+```
+
+This should:
+
+1. Re-analyze database structure.
+2. Detect new tables.
+3. Detect changed columns.
+4. Detect new relationships.
+5. Update admin metadata.
+6. Generate missing permissions.
+7. Preserve manual overrides.
+
+Do not overwrite manual configuration without warning.
+
+---
+
+# Step 18 — Manual Overrides
+
+Automatic detection must never remove developer control.
+
+Allow overrides such as:
+
+```text
+excluded resources
+custom labels
+hidden fields
+custom field types
+custom relationships
+custom validation rules
+custom permissions
+custom actions
+custom menu items
+```
+
+A developer should be able to override automatically detected metadata.
+
+---
+
+# Step 19 — Existing Laravel Models
+
+After analyzing migrations, inspect the existing Models before finalizing relationships.
+
+Use Models to confirm:
+
+```text
+fillable
+casts
+hidden
+appends
+SoftDeletes
+relationships
+```
+
+Migration data should be the primary schema source.
+
+Models should be used to enrich and validate the detected configuration.
+
+Do not generate duplicate models if existing models are already available.
+
+---
+
+# Step 20 — Validation
+
+Generate validation metadata from database constraints and model configuration where possible.
+
+Support:
+
+```text
+required
+nullable
+string
+integer
+numeric
+boolean
+email
+date
+unique
+exists
+max
+min
+```
+
+However, do not assume that database constraints alone represent complete business validation.
+
+Allow custom Form Requests or validation rules for business-specific requirements.
+
+---
+
+# Step 21 — API Response Standard
+
+Use a consistent response structure.
+
+Success:
+
+```json
+{
+    "success": true,
+    "message": "Request successful.",
+    "data": {}
+}
+```
+
+Collection:
+
+```json
+{
+    "success": true,
+    "data": [],
+    "meta": {
+        "current_page": 1,
+        "per_page": 20,
+        "total": 100
+    }
+}
+```
+
+Validation:
+
+```json
+{
+    "success": false,
+    "message": "Validation failed.",
+    "errors": {}
+}
+```
+
+Use Laravel API Resources where appropriate.
+
+---
+
+# Step 22 — Security Requirements
+
+This must be production-quality.
+
+Implement:
+
+* authentication
+* authorization
+* Policies
+* permission middleware
+* Form Request validation
+* mass-assignment protection
+* rate limiting
+* secure file validation
+* allowed MIME types
+* upload limits
+* safe dynamic query handling
+* SQL injection protection
+* audit logging
+
+Never allow the client to arbitrarily specify:
+
+```text
+Model class
+Database table
+Database column
+Relationship
+Raw SQL
+```
+
+Only operate on registered Admin Modules.
+
+---
+
+# Step 23 — No Frontend
+
+This project is intentionally backend-only.
+
+Do NOT create:
+
+```text
+React
+Vue
+Blade
+Tailwind UI
+Bootstrap UI
+HTML admin pages
+```
+
+Only create:
+
+```text
+Laravel backend
+API
+Admin services
+Admin configuration
+Database tables
+Artisan commands
+Tests
+Documentation
+```
+
+---
+
+# Step 24 — Testing
+
+Create tests for:
+
+* Admin authentication
+* Role authorization
+* Permission authorization
+* CRUD operations
+* Search
+* Filters
+* Sorting
+* Pagination
+* Relationships
+* Bulk actions
+* Soft deletes
+* Restore
+* Activity logs
+* Metadata APIs
+* Unauthorized resource access
+* Invalid dynamic queries
+
+Use the existing project's testing framework.
+
+---
+
+# Step 25 — Final Workflow
+
+The final developer workflow should be:
+
+```text
+Existing Laravel Project
+          ↓
+Provide database/ folder
+          ↓
+php artisan admin:analyze
+          ↓
+Database Structure Analysis
+          ↓
+Detect Resources
+          ↓
+Detect Fields
+          ↓
+Detect Relationships
+          ↓
+Detect Existing Models
+          ↓
+Generate Admin Configuration
+          ↓
+Generate Permissions
+          ↓
+Generate Menus
+          ↓
+Register CRUD Resources
+          ↓
+Admin API Ready
+```
+
+The objective is:
+
+> **Add a reusable backend admin panel to an existing Laravel project with minimum manual configuration.**
+
+The system should eventually allow a developer to take almost any Laravel application, provide its `database/` structure, run the installer/sync process, and immediately have a secure, configurable Admin API available.
+
+## Development Rules
+
+Before implementation:
+
+1. Ask me for the `database/` folder.
+2. Do not assume any application-specific entities.
+3. Analyze the actual migrations I provide.
+4. Show the detected database structure.
+5. Propose the admin architecture.
+6. Wait for approval before making major structural changes.
+7. Preserve existing Laravel functionality.
+8. Do not create frontend code.
+9. Keep the implementation reusable enough to extract into a Composer package later.
+10. Do not use hardcoded business examples.
+
+Build this as a **generic Laravel Admin Engine**, not as an admin panel for one particular type of application.
