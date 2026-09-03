@@ -32,6 +32,7 @@ class RoleDataTable extends DataTable
                 $badge = $row->status == 1 ? 'danger' : 'success';
                 $status = $row->status == 0 ? 'Active' : 'Deactive';
 
+
                 return '<button type="button"
                             onClick="statusFunction('.$row->id.', \''.$name.'\')"
                             class="shadow-none badge badge-light-'.$badge.' warning changestatus'.$row->id.' bs-tooltip"
