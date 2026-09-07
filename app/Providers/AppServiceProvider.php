@@ -24,7 +24,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Paginator::defaultView('components.pagination.default');
-
+        Model::shouldBeStrict(! $this->app->isProduction());
         Paginator::defaultSimpleView('components.pagination.simple');
         if (Schema::hasTable('site_settings')) {
             $site_settings = SiteSetting::first();
