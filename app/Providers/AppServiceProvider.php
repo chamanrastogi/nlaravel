@@ -4,7 +4,9 @@ namespace App\Providers;
 
 use App\Models\SiteSetting;
 use App\Models\SmtpSetting;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
 
@@ -24,7 +26,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Paginator::defaultView('components.pagination.default');
-        Model::shouldBeStrict(! $this->app->isProduction());
+        Model::shouldBeStrict(! $this->app->environment('production'));
         Paginator::defaultSimpleView('components.pagination.simple');
         if (Schema::hasTable('site_settings')) {
             $site_settings = SiteSetting::first();
