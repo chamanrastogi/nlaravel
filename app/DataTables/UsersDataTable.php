@@ -36,8 +36,9 @@ class UsersDataTable extends DataTable
 
             ->addColumn('status', function ($row) {
                 $name = 'users';
-                $badge = $row->status == 1 ? 'danger' : 'success';
+                 $badge = $row->status == 1 ? 'danger' : 'success';
                 $status = $row->status == 0 ? 'Active' : 'Deactive';
+
 
                 return '<button type="button"
                             onClick="statusFunction('.$row->id.', \''.$name.'\')"

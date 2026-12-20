@@ -34,7 +34,7 @@ class ImagePresetDataTable extends DataTable
 
             ->addColumn('status', function ($row) {
                 $name = Str::snake(class_basename($row));
-                $badge = $row->status == 0 ? 'danger' : 'success';
+                $badge = $row->status == 1 ? 'danger' : 'success';
                 $status = $row->status == 0 ? 'Active' : 'Deactive';
 
                 return '<button type="button"
