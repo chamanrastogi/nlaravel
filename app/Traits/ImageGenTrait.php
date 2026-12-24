@@ -14,7 +14,12 @@ trait ImageGenTrait
      */
     public function imageGenrator($image, $imgMain, $imageSizes, $path)
     {
+         // Create directory if it doesn't exist
+        $directory = public_path($path);
 
+        if (! is_dir($directory)) {
+            mkdir($directory, 0755, true);
+        }
         $code = hexdec(uniqid());
         $name_gen = $code.'.'.$image->getClientOriginalExtension();
 
